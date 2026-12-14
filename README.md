@@ -67,7 +67,7 @@ Amazon (SP-API) and TikTok Shop need developer approval from those companies. Ap
 
 | Plan | Price | Unlocks | Env var with its Stripe price ID |
 |---|---|---|---|
-| Echelon Commerce | $10/mo | Dashboard | `STRIPE_PRICE_ID` |
+| Echelon Dashboard | $10/mo | Dashboard | `STRIPE_PRICE_ID` |
 | Echelon Course | $20/mo | Course | `STRIPE_PRICE_COURSE` |
 | Echelon All-Access | $25/mo | Both | `STRIPE_PRICE_BUNDLE` |
 

@@ -43,7 +43,7 @@ export async function POST(req: Request) {
         // Status itself changes through customer.subscription.updated; this only records the attempt.
         const inv = event.data.object;
         const userId = inv.parent?.subscription_details?.metadata?.userId;
-        if (userId) await logActivity(userId, "billing.payment_failed", "A payment for Echelon Commerce failed", { level: "warn" });
+        if (userId) await logActivity(userId, "billing.payment_failed", "A payment for your Echelon membership failed", { level: "warn" });
         break;
       }
     }

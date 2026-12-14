@@ -15,11 +15,11 @@ export interface Plan {
 export const PLANS: Plan[] = [
   {
     id: "commerce",
-    name: "Echelon Commerce",
+    name: "Echelon Dashboard",
     price: "$10",
     blurb: "Every store in one dashboard.",
     grants: ["commerce"],
-    features: ["Connect Shopify stores and eBay accounts", "Revenue, orders and profit in one view", "Store comparison and insights", "Echelon Commerce role in Discord"],
+    features: ["Connect Shopify stores and eBay accounts", "Revenue, orders and profit in one view", "Store comparison and insights", "ECHELON DASHBOARD role in Discord"],
   },
   {
     id: "course",
@@ -35,7 +35,7 @@ export const PLANS: Plan[] = [
     price: "$25",
     blurb: "Course and dashboard together.",
     grants: ["commerce", "course"],
-    features: ["Everything in Echelon Course", "Everything in Echelon Commerce", "Both Discord roles", "Save $5 every month"],
+    features: ["Everything in Echelon Course", "Everything in Echelon Dashboard", "Both Discord roles", "Save $5 every month"],
   },
 ];
 

@@ -84,7 +84,7 @@ export async function applySubscription(sub: Stripe.Subscription, eventCreated: 
     for (const ent of changed) {
       const result = await setDiscordRole(user?.discordId, discordRoleFor(ent), after.has(ent));
       if (!result.startsWith("skipped")) {
-        await logActivity(userId, "discord.role", `Discord ${ent === "course" ? "course" : "Echelon Commerce"} role: ${result}`, { level: result.startsWith("failed") ? "error" : "info" });
+        await logActivity(userId, "discord.role", `Discord ${ent === "course" ? "course" : "dashboard"} role: ${result}`, { level: result.startsWith("failed") ? "error" : "info" });
       }
     }
   }

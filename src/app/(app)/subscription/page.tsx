@@ -21,8 +21,8 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 const NOTICE: Record<string, string> = {
   "checkout=success": "Thanks for subscribing! Your access turns on as soon as Stripe confirms the payment (usually a few seconds). Refresh if it hasn't yet.",
   "checkout=cancelled": "Checkout was cancelled. You haven't been charged.",
-  "locked=1": "That page needs an active Echelon Commerce membership.",
-  "locked=commerce": "The dashboard is part of Echelon Commerce and All-Access.",
+  "locked=1": "That page needs an active Echelon membership.",
+  "locked=commerce": "The dashboard is part of Echelon Dashboard and All-Access.",
   "locked=course": "The course is part of Echelon Course and All-Access.",
   "error=already": "You already have a membership. Use Manage billing to switch plans.",
   "error=plan": "That plan isn't available yet.",
@@ -94,7 +94,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
             )}
             {status === "past_due" && <p className="text-sm text-danger">Your last payment failed. Update your card in Manage billing to keep access.</p>}
             <p className="text-sm text-muted">
-              Includes: {[ents.has("commerce") && "Echelon Commerce dashboard", ents.has("course") && "Echelon Course"].filter(Boolean).join(" + ")}
+              Includes: {[ents.has("commerce") && "Echelon Dashboard", ents.has("course") && "Echelon Course"].filter(Boolean).join(" + ")}
             </p>
           </div>
           <div className="flex flex-col justify-end gap-2">

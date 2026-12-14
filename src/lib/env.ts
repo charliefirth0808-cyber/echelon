@@ -14,12 +14,12 @@ const schema = z.object({
   // Discord bot that grants/removes the member role (Phase 6)
   DISCORD_BOT_TOKEN: z.string().optional(),
   DISCORD_GUILD_ID: z.string().optional(),
-  DISCORD_ROLE_ID: z.string().optional(), // Echelon Commerce role
+  DISCORD_ROLE_ID: z.string().optional(), // ECHELON DASHBOARD role
   DISCORD_COURSE_ROLE_ID: z.string().optional(), // COURSE MEMBER role
   // Stripe
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
-  STRIPE_PRICE_ID: z.string().optional(), // Echelon Commerce $10/mo
+  STRIPE_PRICE_ID: z.string().optional(), // Echelon Dashboard $10/mo
   STRIPE_PRICE_COURSE: z.string().optional(), // Echelon Course $20/mo
   STRIPE_PRICE_BUNDLE: z.string().optional(), // All-Access bundle
   // Comma-separated emails that can manage course lessons
