@@ -63,6 +63,16 @@ Analytics cross-check against raw SQL: `npx tsx --conditions=react-server --env-
 
 Amazon (SP-API) and TikTok Shop need developer approval from those companies. Apply early; approval can take weeks.
 
+## Plans
+
+| Plan | Price | Unlocks | Env var with its Stripe price ID |
+|---|---|---|---|
+| Echelon Commerce | $10/mo | Dashboard | `STRIPE_PRICE_ID` |
+| Echelon Course | $20/mo | Course | `STRIPE_PRICE_COURSE` |
+| Echelon All-Access | $25/mo | Both | `STRIPE_PRICE_BUNDLE` |
+
+The website's Buy buttons link to `/join?plan=commerce|course|bundle`, which signs the visitor up (or in) and sends them to Stripe Checkout. Each member has one subscription; switching plans happens in Manage billing (turn on "switch plans" in Stripe's Customer portal and add all three products). Course lessons are managed at `/admin/lessons` by the emails in `ADMIN_EMAILS`; videos are linked by URL from any video host (Bunny Stream, Cloudflare R2, Vercel Blob…).
+
 ## Stripe setup
 
 1. Product: **Echelon Commerce**, recurring **$10/month**. Put its price ID in `STRIPE_PRICE_ID`.
