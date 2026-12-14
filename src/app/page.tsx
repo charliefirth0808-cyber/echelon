@@ -152,13 +152,15 @@ export default async function Home() {
         </section>
 
         <section id="offer" className="border-t border-line py-16">
-          <H2 className="mb-2.5">Three ways Echelon helps</H2>
-          <p className="mb-8 max-w-[40em] text-muted">Start with the free community. Add the course or the dashboard when you need them.</p>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
+          <H2 className="mb-2.5">Five ways Echelon helps</H2>
+          <p className="mb-8 max-w-[40em] text-muted">Start with the free community. Add the course, the dashboard or the tools when you need them.</p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 [&>*]:lg:col-span-2 [&>*:nth-child(4)]:lg:col-start-2">
             {[
               ["FREE", "The community", "Store help, product research, ad breakdowns, honest store feedback, progress journals and weekly challenges."],
               ["$20 / MONTH", "Echelon Course", "Video lessons in order, from mindset and setup to scaling, drawn from real experience building stores."],
               ["$10 / MONTH", "Echelon Dashboard", "Connect your Shopify stores and eBay accounts and see revenue, orders and real profit in one view."],
+              ["$20 / $40 ONE-TIME", "Store website themes", "A full ready-made store theme for $20, or one built around your product for $40. Ordered through the Discord."],
+              ["$15 ONE-TIME · COMING SOON", "Claude Command Center", "A desktop project tool with Claude built in, for planning and running your store work in one place."],
             ].map(([tag, title, body]) => (
               <div key={title} className="glass flex flex-col gap-2.5 p-6">
                 <Eyebrow>{tag}</Eyebrow>
@@ -240,7 +242,7 @@ export default async function Home() {
           <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4">
             <div className="glass flex flex-wrap items-center gap-3.5 px-6 py-5">
               <div className="flex-[1_1_200px]">
-                <b>Command Center · $15 one-time</b>
+                <b>Claude Command Center · $15 one-time</b>
                 <p className="text-[15px] text-muted">Desktop project tool with Claude built in. Coming soon.</p>
               </div>
               <a href={DISCORD} className="btn">
