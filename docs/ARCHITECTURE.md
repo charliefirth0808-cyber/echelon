@@ -72,5 +72,14 @@ Each platform implements `IntegrationAdapter` (`src/integrations/types.ts`): aut
 
 Sync plan: a webhook arrives (verified by HMAC) → enqueue job; plus scheduled incremental pulls per store. Workers back off on rate limits (429 / `Retry-After`), refresh expired tokens, mark a store `needs_reauth` when refresh fails, and log every failure to `activity_events`.
 
-## Membership (Phase 6 design)
-Stripe Checkout creates the $10/mo subscription → verified Stripe webhooks update `subscriptions` → a Discord bot adds or removes the Echelon Commerce role. Access checks read `subscriptions.status`. Losing access never deletes store data; users can still disconnect stores or delete their account.
+## Membership and billing
+- **Checkout:** `/api/billing/checkout` creates (once) a Stripe customer tagged with the user id, then a subscription Checkout Session for `STRIPE_PRICE_ID`. Already-active members are sent to manage billing instead, so nobody pays twice.
+- **Manage billing:** `/api/billing/portal` opens Stripe's Customer portal (cancel, change card, invoices).
+- **Webhook:** `/api/webhooks/stripe` verifies the Stripe signature on the raw body, records each event id in `stripe_events` (retries are applied once), ignores snapshots older than the last one applied (`subscriptions.last_event_at`), and never lets an old canceled subscription override a newer active one. On failure it forgets the event id and returns 500 so Stripe retries.
+- **Access rules** (`src/lib/billing/access.ts`): `active`, `trialing` and `past_due` (grace while Stripe retries, with a banner) can use paid pages. Paid pages live in the `(paid)` route group, whose layout enforces this. Settings, Connected Stores, Subscription and Help are always open. Losing access never deletes data.
+- **Discord role:** when access turns on or off, `src/lib/discord-role.ts` adds or removes `DISCORD_ROLE_ID` for the member's linked Discord account via the bot, and logs the result.
+- Stripe API version: the one pinned by the installed `stripe` package (period end is read from subscription items, with a fallback for older versions).
+
+Verified with signed test webhooks: activation, duplicate event, stale event, failed payment (banner), cancel at period end, cancellation (locked), bad signature (400).
+
+Note: the dashboard has no route-level `loading.tsx`. In Next.js 15.5 it made some filter changes silently not apply; the filter bar shows its own pending state instead.

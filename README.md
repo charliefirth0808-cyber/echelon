@@ -13,7 +13,7 @@ The multi-store e-commerce dashboard for Echelon members ($10/month).
 | 3 | Shopify + eBay OAuth, sync, webhooks | Next — needs developer accounts |
 | 4 | Orders, products, customers, inventory | |
 | 5 | Finances, expenses, profit, reports/exports | |
-| 6 | Stripe $10/mo, Discord linking + role sync, access rules | Needs Stripe + Discord bot |
+| 6 | Stripe $10/mo, Discord linking + role sync, access rules | **Billing built** — Discord bot keys still needed |
 | 7 | Testing and polish | |
 
 ### What works now
@@ -28,6 +28,10 @@ The multi-store e-commerce dashboard for Echelon members ($10/month).
 - Settings: edit name, link/unlink Discord (works once keys are added), delete account (removes all data)
 - Encrypted-token storage ready for store connections (AES-256-GCM)
 - `/api/health` database health check
+
+- Membership billing through Stripe: $10/month Checkout, Manage billing (Stripe Customer portal: cancel, change card, invoices), billing history, renewal/cancel dates
+- Access rules: paid pages need an active subscription; a failed payment gives a grace period with a warning banner while Stripe retries; Settings, Connected Stores, Subscription and Help always stay open so members can disconnect stores or delete their account
+- Signed, de-duplicated, order-safe Stripe webhook that keeps the subscription status in sync and grants/removes the Discord role (once the bot is configured)
 
 Sections built in later phases say so on screen instead of showing made-up data.
 
@@ -58,5 +62,14 @@ Analytics cross-check against raw SQL: `npx tsx --conditions=react-server --env-
 | Domain | Before launch | any registrar | The domain name |
 
 Amazon (SP-API) and TikTok Shop need developer approval from those companies. Apply early; approval can take weeks.
+
+## Stripe setup
+
+1. Product: **Echelon Commerce**, recurring **$10/month**. Put its price ID in `STRIPE_PRICE_ID`.
+2. Keys: `STRIPE_SECRET_KEY` (starts `sk_`) in your hosting settings, never in code or chat.
+3. Webhook: Developers → Webhooks → Add endpoint `{APP_URL}/api/webhooks/stripe`, events `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`. Put its signing secret (`whsec_…`) in `STRIPE_WEBHOOK_SECRET`.
+4. Settings → Billing → Customer portal: allow cancelling (at period end) and updating payment methods.
+
+Until the Stripe keys are set, billing is off and nothing is locked (handy for local development).
 
 See `docs/ARCHITECTURE.md` for the database and backend design.

@@ -73,7 +73,16 @@ export const subscriptions = pgTable("subscriptions", {
   status: subscriptionStatus("status").notNull().default("inactive"),
   currentPeriodEnd: ts("current_period_end"),
   cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  // created time of the newest Stripe event applied; older events are ignored
+  lastEventAt: ts("last_event_at"),
   updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+// Stripe event ids already processed, so retried webhooks are applied once.
+export const stripeEvents = pgTable("stripe_events", {
+  id: text("id").primaryKey(),
+  type: text("type").notNull(),
+  receivedAt: ts("received_at").notNull().defaultNow(),
 });
 
 export const platform = pgEnum("platform", [
