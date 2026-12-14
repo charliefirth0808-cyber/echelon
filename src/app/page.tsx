@@ -296,6 +296,9 @@ export default async function Home() {
           <a href="#plans" className="hover:text-fg">
             Plans
           </a>
+          <Link href="/privacy" className="hover:text-fg">
+            Privacy
+          </Link>
           <span>Payments by Stripe. Not affiliated with Shopify, eBay or Discord.</span>
         </div>
       </footer>

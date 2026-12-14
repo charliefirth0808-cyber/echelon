@@ -22,6 +22,9 @@ const schema = z.object({
   STRIPE_PRICE_ID: z.string().optional(), // Echelon Dashboard $10/mo
   STRIPE_PRICE_COURSE: z.string().optional(), // Echelon Course $20/mo
   STRIPE_PRICE_BUNDLE: z.string().optional(), // All-Access bundle
+  // Shopify app (Dev Dashboard → app → Settings)
+  SHOPIFY_CLIENT_ID: z.string().optional(),
+  SHOPIFY_CLIENT_SECRET: z.string().optional(),
   // Comma-separated emails that can manage course lessons
   ADMIN_EMAILS: z.string().optional(),
   // Vercel sends this as a Bearer token to scheduled jobs
@@ -60,3 +63,5 @@ export const isAdminEmail = (email: string) =>
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean)
     .includes(email.toLowerCase());
+
+export const shopifyEnabled = () => Boolean(env().SHOPIFY_CLIENT_ID && env().SHOPIFY_CLIENT_SECRET);
