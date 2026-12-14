@@ -13,7 +13,7 @@ export async function toggleComplete(form: FormData) {
   if (!id.success) return;
   const lesson = await db.query.lessons.findFirst({ where: eq(schema.lessons.id, id.data) });
   if (!lesson) return;
-  if (!lesson.isFreePreview && !(await hasEntitlement(user.id, "course"))) return;
+  if (!lesson.isFreePreview && !(await hasEntitlement(user, "course"))) return;
   const where = and(eq(schema.lessonProgress.userId, user.id), eq(schema.lessonProgress.lessonId, id.data));
   const existing = await db.query.lessonProgress.findFirst({ where });
   if (existing) await db.delete(schema.lessonProgress).where(where);

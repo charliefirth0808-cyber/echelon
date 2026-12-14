@@ -29,6 +29,13 @@
       "when": 1797280056354,
       "tag": "0003_plans_course",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797283579630,
+      "tag": "0004_access_grants",
+      "breakpoints": true
     }
   ]
 }

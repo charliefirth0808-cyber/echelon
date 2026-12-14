@@ -2,6 +2,7 @@ import { and, eq, gt, ne } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { db, schema } from "@/db";
 import { logActivity } from "@/lib/activity";
+import { grantCurrentRoles } from "@/lib/billing/roles";
 import { getCurrentUser } from "@/lib/auth/session";
 import { discordEnabled, env } from "@/lib/env";
 
@@ -63,6 +64,7 @@ export async function GET(req: NextRequest) {
       .set({ discordId: me.id, discordUsername: me.username, updatedAt: new Date() })
       .where(eq(schema.users.id, user.id));
     await logActivity(user.id, "discord.linked", `Discord account @${me.username} linked`);
+    await grantCurrentRoles(user);
     return back("linked");
   } catch (e) {
     console.error("[discord] link failed", e);

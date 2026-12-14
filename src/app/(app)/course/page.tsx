@@ -10,7 +10,7 @@ export const metadata = { title: "Course" };
 
 export default async function CoursePage() {
   const user = await requireUser();
-  const [access, lessons, done] = await Promise.all([hasEntitlement(user.id, "course"), listLessons(), completedIds(user.id)]);
+  const [access, lessons, done] = await Promise.all([hasEntitlement(user, "course"), listLessons(), completedIds(user.id)]);
   const admin = isAdminEmail(user.email);
   const modules = byModule(lessons);
   const total = lessons.length;

@@ -15,7 +15,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const lesson = await db.query.lessons.findFirst({ where: and(eq(schema.lessons.id, id), eq(schema.lessons.published, true)) });
   if (!lesson) notFound();
 
-  const access = (await hasEntitlement(user.id, "course")) || lesson.isFreePreview;
+  const access = (await hasEntitlement(user, "course")) || lesson.isFreePreview;
   const all = await listLessons();
   const i = all.findIndex((l) => l.id === lesson.id);
   const prev = all[i - 1];

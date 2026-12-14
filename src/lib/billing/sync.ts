@@ -3,9 +3,9 @@ import { eq, or } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db, schema } from "@/db";
 import { logActivity } from "@/lib/activity";
-import { setDiscordRole } from "@/lib/discord-role";
 import { entitlementsOf, statusGrantsAccess, type SubStatus } from "./access";
-import { discordRoleFor, planForPrice } from "./plans";
+import { planForPrice } from "./plans";
+import { applyRoleChanges, grantEntsForUser } from "./roles";
 
 const KNOWN: SubStatus[] = ["trialing", "active", "past_due", "canceled", "unpaid", "incomplete"];
 
@@ -71,22 +71,15 @@ export async function applySubscription(sub: Stripe.Subscription, eventCreated: 
   };
   await db.insert(schema.subscriptions).values(values).onConflictDoUpdate({ target: schema.subscriptions.userId, set: values });
 
-  const before = entitlementsOf(existing);
-  const after = entitlementsOf({ status, priceId });
+  // Free access from an admin counts too, so a role isn't removed while a giveaway is still running.
+  const free = await grantEntsForUser(userId);
+  const before = new Set([...entitlementsOf(existing), ...free]);
+  const after = new Set([...entitlementsOf({ status, priceId }), ...free]);
   if (existing?.status !== status) {
     await logActivity(userId, `billing.${status}`, STATUS_TEXT[status], { level: status === "past_due" || status === "unpaid" ? "warn" : "info" });
   } else if (existing?.priceId && existing.priceId !== priceId) {
     await logActivity(userId, "billing.plan_changed", `Plan changed to ${planForPrice(priceId)?.name ?? "a new plan"}`);
   }
-  const changed = (["commerce", "course"] as const).filter((e) => before.has(e) !== after.has(e));
-  if (changed.length) {
-    const user = await db.query.users.findFirst({ where: eq(schema.users.id, userId), columns: { discordId: true } });
-    for (const ent of changed) {
-      const result = await setDiscordRole(user?.discordId, discordRoleFor(ent), after.has(ent));
-      if (!result.startsWith("skipped")) {
-        await logActivity(userId, "discord.role", `Discord ${ent === "course" ? "course" : "dashboard"} role: ${result}`, { level: result.startsWith("failed") ? "error" : "info" });
-      }
-    }
-  }
+  await applyRoleChanges(userId, before, after);
   return { applied: true, status };
 }

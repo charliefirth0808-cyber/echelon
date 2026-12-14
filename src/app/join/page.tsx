@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { getCurrentUser } from "@/lib/auth/session";
-import { entitlementsOf, getSubscription } from "@/lib/billing/access";
+import { userEntitlements } from "@/lib/billing/access";
 import { planById, priceIdFor } from "@/lib/billing/plans";
 
 export const metadata = { title: "Join" };
@@ -15,8 +15,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
   const user = await getCurrentUser();
   if (!user) redirect(`/signup?next=${encodeURIComponent(`/join?plan=${plan.id}`)}`);
 
-  const sub = await getSubscription(user.id);
-  const current = entitlementsOf(sub);
+  const { ents: current } = await userEntitlements(user);
   const alreadyHas = plan.grants.every((g) => current.has(g));
   const canBuy = Boolean(priceIdFor(plan.id));
 

@@ -1,19 +1,21 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, isNull, lte, or } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth/session";
 import { billingEnabled } from "@/lib/env";
-import { planForPrice, type Entitlement } from "./plans";
+import { planById, planForPrice, type Entitlement } from "./plans";
 
 export type SubStatus = (typeof schema.subscriptionStatus.enumValues)[number];
 type SubRow = typeof schema.subscriptions.$inferSelect;
+export type Grant = typeof schema.accessGrants.$inferSelect;
 
 // Membership rules:
 //  - active / trialing: full access to what the plan includes
 //  - past_due: access continues while Stripe retries the card (grace period), with a warning banner
 //  - anything else: paid pages lock; Settings, Connected Stores, Subscription and Help stay open
 //    so members can always disconnect stores or delete their account.
+//  - Free access given by an admin (access_grants) adds to whatever the subscription gives.
 export function statusGrantsAccess(status: SubStatus | undefined) {
   return status === "active" || status === "trialing" || status === "past_due";
 }
@@ -30,19 +32,40 @@ export async function getSubscription(userId: string) {
   return db.query.subscriptions.findFirst({ where: eq(schema.subscriptions.userId, userId) });
 }
 
+const activeGrantWhere = (email: string, now = new Date()) =>
+  and(
+    eq(schema.accessGrants.email, email.toLowerCase()),
+    isNull(schema.accessGrants.revokedAt),
+    lte(schema.accessGrants.startsAt, now),
+    or(isNull(schema.accessGrants.endsAt), gt(schema.accessGrants.endsAt, now)),
+  );
+
+export async function activeGrants(email: string) {
+  return db.select().from(schema.accessGrants).where(activeGrantWhere(email));
+}
+
+export function grantEntitlements(grants: Pick<Grant, "plan">[]): Set<Entitlement> {
+  return new Set(grants.flatMap((g) => planById(g.plan)?.grants ?? []));
+}
+
+export async function userEntitlements(user: { id: string; email: string }) {
+  const [sub, grants] = await Promise.all([getSubscription(user.id), activeGrants(user.email)]);
+  const ents = new Set<Entitlement>([...entitlementsOf(sub), ...grantEntitlements(grants)]);
+  return { ents, sub, grants };
+}
+
 export async function requireEntitlement(ent: Entitlement) {
   const user = await requireUser();
   // Without Stripe configured (local development) nothing is locked.
-  if (!billingEnabled()) return { user, sub: undefined, unlocked: true };
-  const sub = await getSubscription(user.id);
-  if (!entitlementsOf(sub).has(ent)) redirect(`/subscription?locked=${ent}`);
-  return { user, sub, unlocked: true };
+  if (!billingEnabled()) return { user, sub: undefined, grants: [] as Grant[] };
+  const { ents, sub, grants } = await userEntitlements(user);
+  if (!ents.has(ent)) redirect(`/subscription?locked=${ent}`);
+  return { user, sub, grants };
 }
 
-export async function hasEntitlement(userId: string, ent: Entitlement) {
+export async function hasEntitlement(user: { id: string; email: string }, ent: Entitlement) {
   if (!billingEnabled()) return true;
-  return entitlementsOf(await getSubscription(userId)).has(ent);
+  return (await userEntitlements(user)).ents.has(ent);
 }
 
-// Back-compat name used by the paid pages.
 export const requirePaidAccess = () => requireEntitlement("commerce");

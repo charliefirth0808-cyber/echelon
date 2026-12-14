@@ -1,8 +1,9 @@
 import { CheckCircle2, CreditCard } from "lucide-react";
 import { PageHeader } from "@/components/page";
 import { requireUser } from "@/lib/auth/session";
-import { entitlementsOf, getSubscription, statusGrantsAccess } from "@/lib/billing/access";
-import { availablePlans, planForPrice, PLANS } from "@/lib/billing/plans";
+import { activeGrants, entitlementsOf, getSubscription, statusGrantsAccess } from "@/lib/billing/access";
+import { availablePlans, planById, planForPrice, PLANS } from "@/lib/billing/plans";
+import { Gift } from "lucide-react";
 import { stripe } from "@/lib/billing/stripe";
 import { billingEnabled } from "@/lib/env";
 
@@ -61,6 +62,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
   const ents = entitlementsOf(sub);
   const plan = planForPrice(sub?.priceId);
   const purchasable = availablePlans();
+  const gifts = await activeGrants(user.email);
   const s = STATUS[status];
   const history = enabled ? await invoices(sub?.stripeCustomerId) : { items: [], error: false };
 
@@ -71,6 +73,21 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
         <p role="status" className={`rounded-xl border px-4 py-3 text-sm ${noticeKey.startsWith("checkout=success") ? "border-brand/30 bg-brand/10 text-brand-soft" : "border-warn/30 bg-warn/10 text-warn"}`}>
           {NOTICE[noticeKey]}
         </p>
+      )}
+
+      {gifts.length > 0 && (
+        <section className="glass flex flex-col gap-2 border-brand/30 p-5">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+            <Gift size={17} className="text-brand-bright" aria-hidden="true" /> Free access from Echelon
+          </h2>
+          <ul className="flex flex-col gap-1 text-sm text-muted">
+            {gifts.map((g) => (
+              <li key={g.id}>
+                <b className="text-fg">{planById(g.plan)?.name ?? g.plan}</b> {g.endsAt ? `until ${date(g.endsAt)}` : "with no end date"}. No payment needed.
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {has ? (

@@ -5,6 +5,8 @@ import {
   CircleHelp,
   CreditCard,
   FileText,
+  Gift,
+  Clapperboard,
   GraduationCap,
   LayoutDashboard,
   Link2,
@@ -65,3 +67,11 @@ export const NAV: { label: string; items: NavItem[] }[] = [
     ],
   },
 ];
+
+export const ADMIN_NAV = {
+  label: "Admin",
+  items: [
+    { href: "/admin/members", label: "Members & giveaways", icon: Gift },
+    { href: "/admin/lessons", label: "Manage lessons", icon: Clapperboard },
+  ],
+};

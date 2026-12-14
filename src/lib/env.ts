@@ -24,6 +24,8 @@ const schema = z.object({
   STRIPE_PRICE_BUNDLE: z.string().optional(), // All-Access bundle
   // Comma-separated emails that can manage course lessons
   ADMIN_EMAILS: z.string().optional(),
+  // Vercel sends this as a Bearer token to scheduled jobs
+  CRON_SECRET: z.string().optional(),
 });
 
 let cached: z.infer<typeof schema> | null = null;

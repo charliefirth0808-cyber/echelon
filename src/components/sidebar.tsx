@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Logo } from "./logo";
-import { NAV } from "./nav-config";
+import { ADMIN_NAV, NAV } from "./nav-config";
 
 const KEY = "ec.sidebar.collapsed";
 
-export function Sidebar({ userName, logout }: { userName: string; logout: () => Promise<void> }) {
+export function Sidebar({ userName, logout, isAdmin = false }: { userName: string; logout: () => Promise<void>; isAdmin?: boolean }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -35,7 +35,7 @@ export function Sidebar({ userName, logout }: { userName: string; logout: () => 
 
   const nav = (
     <nav aria-label="Main" className="flex flex-col gap-5">
-      {NAV.map((group) => (
+      {(isAdmin ? [...NAV, ADMIN_NAV] : NAV).map((group) => (
         <div key={group.label} className="flex flex-col gap-0.5">
           {!collapsed && (
             <span className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-faint">{group.label}</span>

@@ -121,6 +121,26 @@ export const lessonProgress = pgTable(
   (t) => [uniqueIndex("lesson_progress_pk").on(t.userId, t.lessonId)],
 );
 
+// Free access given by an admin (giveaways, comps). Matched to members by email,
+// so it can be given before the person signs up. No Stripe involved.
+export const accessGrants = pgTable(
+  "access_grants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(), // lowercase
+    plan: text("plan").notNull(), // commerce | course | bundle
+    startsAt: ts("starts_at").notNull().defaultNow(),
+    endsAt: ts("ends_at"), // null = no end date
+    note: text("note"),
+    createdBy: text("created_by").notNull(),
+    revokedAt: ts("revoked_at"),
+    // set once the daily job has removed Discord roles after the grant ended
+    expiryProcessedAt: ts("expiry_processed_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("access_grants_email_idx").on(t.email)],
+);
+
 export const platform = pgEnum("platform", [
   "shopify",
   "ebay",
