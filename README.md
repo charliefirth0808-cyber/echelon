@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Echelon Commerce
 
-## Getting Started
+One dashboard. Every store. Complete control.
 
-First, run the development server:
+The multi-store e-commerce dashboard for Echelon members ($10/month).
+
+## Status
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Branding, layout, navigation, auth, database, accounts | **Done** |
+| 2 | Dashboard analytics, charts, date filters, store comparison | Next |
+| 3 | Shopify + eBay OAuth, sync, webhooks | Needs developer accounts |
+| 4 | Orders, products, customers, inventory | |
+| 5 | Finances, expenses, profit, reports/exports | |
+| 6 | Stripe $10/mo, Discord linking + role sync, access rules | Needs Stripe + Discord bot |
+| 7 | Testing and polish | |
+
+### What works now
+- Sign up, log in, log out (Argon2id passwords, database-backed sessions, login rate limiting)
+- Branded app shell: collapsible sidebar, phone menu, every section from the spec
+- Dashboard with honest empty state and real activity log (no fake numbers)
+- Connected Stores page reading real store records; platform catalog
+- Settings: edit name, link/unlink Discord (works once keys are added), delete account (removes all data)
+- Encrypted-token storage ready for store connections (AES-256-GCM)
+- `/api/health` database health check
+
+Sections built in later phases say so on screen instead of showing made-up data.
+
+## Run it locally
+
+Requires Node 20+ and Postgres 14+.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local      # then fill in DATABASE_URL and ENCRYPTION_KEY
+openssl rand -base64 32         # paste the output as ENCRYPTION_KEY
+npm run db:migrate              # creates the tables
+npm run dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## What you need to provide (and when)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Account | Needed for | Where | Then give me |
+|---|---|---|---|
+| Shopify Partner | Phase 3 | partners.shopify.com | Client ID + secret of a new app |
+| eBay Developers Program | Phase 3 | developer.ebay.com | App ID, Cert ID, RuName (sandbox first) |
+| Discord application + bot | Phase 6 (linking works earlier) | discord.com/developers/applications | Client ID, client secret, bot token, server ID, role ID |
+| Stripe | Phase 6 | stripe.com | Secret key, webhook secret, price ID for $10/mo |
+| Hosting + Postgres | Before launch | e.g. Vercel + Neon/Supabase | Deploy access, or I give you step-by-step |
+| Domain | Before launch | any registrar | The domain name |
 
-## Learn More
+Amazon (SP-API) and TikTok Shop need developer approval from those companies. Apply early; approval can take weeks.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `docs/ARCHITECTURE.md` for the database and backend design.

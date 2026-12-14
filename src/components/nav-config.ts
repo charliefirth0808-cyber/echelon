@@ -1,0 +1,60 @@
+import {
+  BarChart3,
+  Boxes,
+  CircleDollarSign,
+  CircleHelp,
+  CreditCard,
+  FileText,
+  LayoutDashboard,
+  Link2,
+  Package,
+  Plus,
+  Settings,
+  ShoppingBag,
+  TrendingUp,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+export const NAV: { label: string; items: NavItem[] }[] = [
+  { label: "Overview", items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+  {
+    label: "Management",
+    items: [
+      { href: "/orders", label: "Orders", icon: ShoppingBag },
+      { href: "/products", label: "Products", icon: Package },
+      { href: "/customers", label: "Customers", icon: Users },
+      { href: "/inventory", label: "Inventory", icon: Boxes },
+    ],
+  },
+  {
+    label: "Business",
+    items: [
+      { href: "/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/finances", label: "Finances", icon: CircleDollarSign },
+      { href: "/profit", label: "Profit Tracking", icon: TrendingUp },
+      { href: "/reports", label: "Reports", icon: FileText },
+    ],
+  },
+  {
+    label: "Integrations",
+    items: [
+      { href: "/stores", label: "Connected Stores", icon: Link2 },
+      { href: "/stores/add", label: "Add Store", icon: Plus },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      { href: "/settings", label: "Settings", icon: Settings },
+      { href: "/subscription", label: "Subscription", icon: CreditCard },
+      { href: "/help", label: "Help & Support", icon: CircleHelp },
+    ],
+  },
+];
