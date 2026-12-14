@@ -46,7 +46,7 @@ const FAQ = [
 
 export default async function Home() {
   const user = await getCurrentUser();
-  const lessonVideo = env().LESSON1_VIDEO_URL;
+  const lessonVideo = env().LESSON1_VIDEO_URL ?? "/home/lesson-01.mp4";
   const plans = [PLANS.find((p) => p.id === "commerce")!, PLANS.find((p) => p.id === "course")!, PLANS.find((p) => p.id === "bundle")!];
 
   return (
@@ -135,7 +135,7 @@ export default async function Home() {
               <video
                 controls
                 playsInline
-                preload="none"
+                preload="metadata"
                 poster="/home/lesson-01-thumbnail.jpg"
                 className="aspect-video w-full rounded-2xl border border-white/10 bg-black shadow-[0_30px_80px_rgba(0,0,0,0.5)]"
               >
