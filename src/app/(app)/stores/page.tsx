@@ -20,6 +20,7 @@ export default async function StoresPage() {
       status: schema.stores.status,
       lastSyncedAt: schema.stores.lastSyncedAt,
       lastError: schema.stores.lastError,
+      isDemo: schema.stores.isDemo,
     })
     .from(schema.stores)
     .where(eq(schema.stores.userId, user.id))
@@ -46,7 +47,10 @@ export default async function StoresPage() {
                   {p.letter}
                 </span>
                 <div className="flex-1">
-                  <p className="font-semibold">{s.name}</p>
+                  <p className="flex items-center gap-2 font-semibold">
+                    {s.name}
+                    {s.isDemo && <span className="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] font-semibold text-warn">Demo</span>}
+                  </p>
                   <p className="text-xs text-muted">
                     {p.name} · {s.status.replace("_", " ")}
                   </p>

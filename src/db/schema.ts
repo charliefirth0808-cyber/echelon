@@ -1,6 +1,7 @@
 import {
   boolean,
   index,
+  integer,
   pgEnum,
   pgTable,
   text,
@@ -18,6 +19,8 @@ export const users = pgTable("users", {
   name: text("name"),
   discordId: text("discord_id").unique(),
   discordUsername: text("discord_username"),
+  // IANA zone (e.g. America/New_York): "today" and daily charts use the user's own days.
+  timezone: text("timezone").notNull().default("UTC"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
@@ -109,6 +112,9 @@ export const stores = pgTable(
     scopes: text("scopes"),
     lastSyncedAt: ts("last_synced_at"),
     lastError: text("last_error"),
+    currency: text("currency").notNull().default("USD"),
+    // Demo stores hold generated sample data and are always labeled as demo in the UI.
+    isDemo: boolean("is_demo").notNull().default(false),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [
@@ -119,6 +125,96 @@ export const stores = pgTable(
       t.externalId,
     ),
   ],
+);
+
+// ---- Synced commerce data (written by integrations; amounts in integer cents) ----
+
+const owned = () => ({
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  storeId: uuid("store_id")
+    .notNull()
+    .references(() => stores.id, { onDelete: "cascade" }),
+  externalId: text("external_id").notNull(),
+});
+
+export const customers = pgTable(
+  "customers",
+  {
+    ...owned(),
+    email: text("email"),
+    name: text("name"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("customers_store_ext_idx").on(t.storeId, t.externalId), index("customers_user_idx").on(t.userId)],
+);
+
+export const products = pgTable(
+  "products",
+  {
+    ...owned(),
+    title: text("title").notNull(),
+    sku: text("sku"),
+    priceCents: integer("price_cents").notNull(),
+    // Unit cost: from the platform when it provides one, otherwise entered by the user (Phase 5).
+    costCents: integer("cost_cents"),
+    inventory: integer("inventory"),
+    status: text("status").notNull().default("active"),
+    imageUrl: text("image_url"),
+    listingUrl: text("listing_url"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("products_store_ext_idx").on(t.storeId, t.externalId), index("products_user_idx").on(t.userId)],
+);
+
+export const orders = pgTable(
+  "orders",
+  {
+    ...owned(),
+    number: text("number").notNull(),
+    placedAt: ts("placed_at").notNull(),
+    currency: text("currency").notNull().default("USD"),
+    subtotalCents: integer("subtotal_cents").notNull(),
+    discountCents: integer("discount_cents").notNull().default(0),
+    shippingCents: integer("shipping_cents").notNull().default(0),
+    taxCents: integer("tax_cents").notNull().default(0),
+    totalCents: integer("total_cents").notNull(),
+    refundedCents: integer("refunded_cents").notNull().default(0),
+    // Platform + payment fees when the platform reports them.
+    feesCents: integer("fees_cents"),
+    paymentStatus: text("payment_status").notNull(),
+    fulfillmentStatus: text("fulfillment_status").notNull(),
+    customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("orders_store_ext_idx").on(t.storeId, t.externalId),
+    index("orders_user_placed_idx").on(t.userId, t.placedAt),
+  ],
+);
+
+export const orderLines = pgTable(
+  "order_lines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    sku: text("sku"),
+    quantity: integer("quantity").notNull(),
+    unitPriceCents: integer("unit_price_cents").notNull(),
+    // Cost at time of sale, so later cost edits don't rewrite history.
+    unitCostCents: integer("unit_cost_cents"),
+  },
+  (t) => [index("order_lines_order_idx").on(t.orderId), index("order_lines_product_idx").on(t.productId)],
 );
 
 export const eventLevel = pgEnum("event_level", ["info", "warn", "error"]);

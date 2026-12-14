@@ -23,14 +23,14 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
   const values = keep(form, "name", "email");
   const parsed = signupSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
-  const { name, email, password } = parsed.data;
+  const { name, email, password, timezone } = parsed.data;
 
   const existing = await db.query.users.findFirst({ where: eq(schema.users.email, email) });
   if (existing) return { fieldErrors: { email: "An account with this email already exists. Log in instead." }, values };
 
   const [user] = await db
     .insert(schema.users)
-    .values({ name, email, passwordHash: await hashPassword(password) })
+    .values({ name, email, timezone, passwordHash: await hashPassword(password) })
     .onConflictDoNothing()
     .returning({ id: schema.users.id });
   if (!user) return { fieldErrors: { email: "An account with this email already exists. Log in instead." }, values };

@@ -5,7 +5,7 @@ import { FormError, SubmitButton } from "@/components/form";
 import { deleteAccount } from "../../(auth)/actions";
 import { updateProfile } from "./actions";
 
-export function ProfileForm({ name, email }: { name: string; email: string }) {
+export function ProfileForm({ name, email, timezone, zones }: { name: string; email: string; timezone: string; zones: string[] }) {
   const [state, action] = useActionState(updateProfile, undefined);
   return (
     <form action={action} className="grid max-w-[640px] gap-4 sm:grid-cols-2">
@@ -22,8 +22,22 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
         </label>
         <input id="p-email" value={email} readOnly className="input text-muted" />
       </div>
-      <div className="sm:col-span-2">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="p-tz" className="text-[13px] text-muted">
+          Time zone
+        </label>
+        <select id="p-tz" name="timezone" defaultValue={timezone} className="input">
+          {zones.map((z) => (
+            <option key={z} value={z}>
+              {z.replaceAll("_", " ")}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs text-faint">Used for &quot;today&quot;, daily charts and reports.</span>
+      </div>
+      <div className="flex items-center gap-3 sm:col-span-2">
         <SubmitButton className="btn btn-primary">Save</SubmitButton>
+        {state?.values?.saved && <span role="status" className="text-sm text-brand-soft">Saved</span>}
       </div>
     </form>
   );

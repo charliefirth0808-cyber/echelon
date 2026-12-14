@@ -9,8 +9,8 @@ The multi-store e-commerce dashboard for Echelon members ($10/month).
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Branding, layout, navigation, auth, database, accounts | **Done** |
-| 2 | Dashboard analytics, charts, date filters, store comparison | Next |
-| 3 | Shopify + eBay OAuth, sync, webhooks | Needs developer accounts |
+| 2 | Dashboard analytics, charts, date filters, store comparison | **Done** |
+| 3 | Shopify + eBay OAuth, sync, webhooks | Next — needs developer accounts |
 | 4 | Orders, products, customers, inventory | |
 | 5 | Finances, expenses, profit, reports/exports | |
 | 6 | Stripe $10/mo, Discord linking + role sync, access rules | Needs Stripe + Discord bot |
@@ -19,7 +19,11 @@ The multi-store e-commerce dashboard for Echelon members ($10/month).
 ### What works now
 - Sign up, log in, log out (Argon2id passwords, database-backed sessions, login rate limiting)
 - Branded app shell: collapsible sidebar, phone menu, every section from the spec
-- Dashboard with honest empty state and real activity log (no fake numbers)
+- Dashboard computed from the database: revenue, orders, estimated profit, AOV, customers, products, refunds, each compared with the previous period
+- Date ranges in the user's own time zone: Today, Yesterday, 7/30/90 days, This month, Last month, Custom
+- Filters by all stores, one store or one platform; hourly / daily / weekly / monthly chart with previous-period overlay
+- Store performance comparison, best sellers, recent activity, and insights generated only from real data
+- Demo mode: one click loads 3 sample stores (about 5,000 orders over 13 months), always labeled "Demo", removable anytime
 - Connected Stores page reading real store records; platform catalog
 - Settings: edit name, link/unlink Discord (works once keys are added), delete account (removes all data)
 - Encrypted-token storage ready for store connections (AES-256-GCM)
@@ -40,6 +44,7 @@ npm run dev                     # http://localhost:3000
 ```
 
 Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+Analytics cross-check against raw SQL: `npx tsx --conditions=react-server --env-file=.env.local scripts/check-analytics.ts`.
 
 ## What you need to provide (and when)
 

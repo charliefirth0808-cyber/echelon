@@ -28,7 +28,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <section className="glass flex flex-col gap-4 p-6">
         <h2 className="text-[15px] font-semibold">Profile</h2>
-        <ProfileForm name={user.name ?? ""} email={user.email} />
+        <ProfileForm name={user.name ?? ""} email={user.email} timezone={user.timezone} zones={["UTC", ...Intl.supportedValuesOf("timeZone")]} />
       </section>
 
       <section className="glass flex flex-col gap-4 p-6">

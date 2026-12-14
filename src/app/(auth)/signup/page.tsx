@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useActionState } from "react";
+import { Suspense, useActionState, useEffect, useState } from "react";
 import { Field, FormError, SubmitButton } from "@/components/form";
 import { signup } from "../actions";
 
@@ -18,6 +18,8 @@ function DeletedNotice() {
 
 export default function SignupPage() {
   const [state, action] = useActionState(signup, undefined);
+  const [tz, setTz] = useState("");
+  useEffect(() => setTz(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
       <div className="flex flex-col gap-1">
@@ -38,6 +40,7 @@ export default function SignupPage() {
         hint="At least 10 characters."
         error={state?.fieldErrors?.password}
       />
+      <input type="hidden" name="timezone" value={tz} />
       <SubmitButton>Create account</SubmitButton>
       <p className="text-center text-sm text-muted">
         Already have an account?{" "}

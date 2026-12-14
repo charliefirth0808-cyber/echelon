@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { isValidTimeZone } from "@/lib/dates";
+
+export const timezoneSchema = z
+  .string()
+  .refine(isValidTimeZone, "Pick a valid time zone.");
 
 export const emailSchema = z
   .string()
@@ -14,6 +19,7 @@ export const signupSchema = z.object({
     .string()
     .min(10, "Use at least 10 characters.")
     .max(200, "That password is too long."),
+  timezone: z.string().optional().transform((v) => (v && isValidTimeZone(v) ? v : "UTC")),
 });
 
 export const loginSchema = z.object({

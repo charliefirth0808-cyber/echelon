@@ -32,7 +32,31 @@ scripts/migrate.ts   applies migrations
 
 Every user-owned table has `user_id` with `ON DELETE CASCADE`: deleting an account deletes everything. Every query filters by the signed-in user's id (user-level isolation).
 
-Phase 3–5 add: `products`, `orders`, `order_lines`, `customers` (+ `customer_links` for verified cross-platform matches), `expenses`, `product_costs`, `sync_runs`, `webhook_events`, each with `user_id` + `store_id`.
+Phase 2 added the synced commerce tables (amounts in integer cents; every row has `user_id` and `store_id`, unique per store + platform id so re-syncs upsert instead of duplicating):
+
+| Table | Purpose |
+|---|---|
+| `customers` | Buyers per store (email, name) |
+| `products` | Listings: price, unit cost (nullable), inventory, status |
+| `orders` | Placed time, subtotal, discount, shipping, tax, total, refunded, platform fees, payment and fulfillment status |
+| `order_lines` | Items per order, with unit cost at time of sale so later cost edits don't rewrite history |
+
+`users.timezone` drives what "today" means. `stores.is_demo` marks generated sample stores.
+
+Still to come: `customer_links` (verified cross-platform matches), `expenses`, `sync_runs`, `webhook_events`.
+
+## Metric definitions (shown in the UI)
+- **Revenue** = subtotal − discounts + shipping charged, excluding tax and cancelled orders.
+- **Refunds** = amounts refunded on those orders.
+- **Estimated profit** = revenue − refunds − product costs − platform/payment fees. Ad spend and other expenses join in Phase 5. When some items have no cost, the card says what share is covered.
+- **Previous period** = the same length immediately before (This month compares with the same days of last month; Last month with the month before).
+- **Conversion rate** needs store visit data, which comes from Shopify's analytics in Phase 3; until then it shows "—".
+- Totals assume one currency (USD). Multi-currency conversion is planned with Phase 3, when stores report their currency.
+
+Analytics live in `src/lib/analytics.ts` (SQL with a lateral join per order); date logic, including DST, in `src/lib/dates.ts` (unit-tested). On demo data, a dashboard load runs in under 25 ms.
+
+## Demo mode
+`src/lib/demo.ts` creates 3 stores flagged `is_demo` with deterministic sample data. The dashboard shows a "Demo data" banner whenever one exists; removing it deletes only those stores (and, by cascade, their data). Loading and removing go through a same-origin-checked POST (`/api/demo`).
 
 ## Security
 - Passwords: Argon2id (19 MiB, t=2). Unknown emails still run a hash, so response time doesn't reveal which emails exist.
