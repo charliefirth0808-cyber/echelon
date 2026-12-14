@@ -11,7 +11,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "typecheck": "tsc --noEmit",
-    "check:analytics": "tsx --conditions=react-server --env-file=.env.local scripts/check-analytics.ts"
+    "check:analytics": "tsx --conditions=react-server --env-file=.env.local scripts/check-analytics.ts",
+    "vercel-build": "tsx scripts/migrate.ts && next build"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
