@@ -41,7 +41,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
         {alreadyHas ? (
           <>
             <p className="rounded-lg border border-brand/30 bg-brand/10 px-3 py-2 text-sm text-brand-soft">You already have this.</p>
-            <Link href="/" className="btn btn-primary">
+            <Link href="/app" className="btn btn-primary">
               Go to Echelon
             </Link>
           </>

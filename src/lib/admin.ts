@@ -5,6 +5,6 @@ import { isAdminEmail } from "@/lib/env";
 
 export async function requireAdmin() {
   const user = await requireUser();
-  if (!isAdminEmail(user.email)) redirect("/");
+  if (!isAdminEmail(user.email)) redirect("/app");
   return user;
 }

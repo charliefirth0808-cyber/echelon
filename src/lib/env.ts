@@ -26,6 +26,8 @@ const schema = z.object({
   ADMIN_EMAILS: z.string().optional(),
   // Vercel sends this as a Bearer token to scheduled jobs
   CRON_SECRET: z.string().optional(),
+  // Public link to the free Lesson 1 MP4 on the homepage (e.g. from Bunny Stream)
+  LESSON1_VIDEO_URL: z.string().url().optional().or(z.literal("").transform(() => undefined)),
 });
 
 let cached: z.infer<typeof schema> | null = null;
