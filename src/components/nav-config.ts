@@ -5,6 +5,7 @@ import {
   CircleHelp,
   CreditCard,
   FileText,
+  GraduationCap,
   LayoutDashboard,
   Link2,
   Package,
@@ -23,7 +24,13 @@ export interface NavItem {
 }
 
 export const NAV: { label: string; items: NavItem[] }[] = [
-  { label: "Overview", items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+  {
+    label: "Overview",
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/course", label: "Course", icon: GraduationCap },
+    ],
+  },
   {
     label: "Management",
     items: [
@@ -53,7 +60,7 @@ export const NAV: { label: string; items: NavItem[] }[] = [
     label: "Account",
     items: [
       { href: "/settings", label: "Settings", icon: Settings },
-      { href: "/subscription", label: "Subscription", icon: CreditCard },
+      { href: "/subscription", label: "Membership", icon: CreditCard },
       { href: "/help", label: "Help & Support", icon: CircleHelp },
     ],
   },

@@ -4,7 +4,8 @@ import type Stripe from "stripe";
 import { db, schema } from "@/db";
 import { logActivity } from "@/lib/activity";
 import { setDiscordRole } from "@/lib/discord-role";
-import { statusGrantsAccess, type SubStatus } from "./access";
+import { entitlementsOf, statusGrantsAccess, type SubStatus } from "./access";
+import { discordRoleFor, planForPrice } from "./plans";
 
 const KNOWN: SubStatus[] = ["trialing", "active", "past_due", "canceled", "unpaid", "incomplete"];
 
@@ -56,10 +57,12 @@ export async function applySubscription(sub: Stripe.Subscription, eventCreated: 
   }
 
   const status = mapStatus(sub.status);
+  const priceId = sub.items?.data?.[0]?.price?.id ?? existing?.priceId ?? null;
   const values = {
     userId,
     stripeCustomerId: cust,
     stripeSubscriptionId: sub.id,
+    priceId,
     status,
     currentPeriodEnd: periodEnd(sub),
     cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end || sub.cancel_at),
@@ -68,16 +71,21 @@ export async function applySubscription(sub: Stripe.Subscription, eventCreated: 
   };
   await db.insert(schema.subscriptions).values(values).onConflictDoUpdate({ target: schema.subscriptions.userId, set: values });
 
-  const before = statusGrantsAccess(existing?.status);
-  const after = statusGrantsAccess(status);
+  const before = entitlementsOf(existing);
+  const after = entitlementsOf({ status, priceId });
   if (existing?.status !== status) {
     await logActivity(userId, `billing.${status}`, STATUS_TEXT[status], { level: status === "past_due" || status === "unpaid" ? "warn" : "info" });
+  } else if (existing?.priceId && existing.priceId !== priceId) {
+    await logActivity(userId, "billing.plan_changed", `Plan changed to ${planForPrice(priceId)?.name ?? "a new plan"}`);
   }
-  if (before !== after) {
+  const changed = (["commerce", "course"] as const).filter((e) => before.has(e) !== after.has(e));
+  if (changed.length) {
     const user = await db.query.users.findFirst({ where: eq(schema.users.id, userId), columns: { discordId: true } });
-    const result = await setDiscordRole(user?.discordId, after);
-    if (!result.startsWith("skipped")) {
-      await logActivity(userId, "discord.role", `Discord role: ${result}`, { level: result.startsWith("failed") ? "error" : "info" });
+    for (const ent of changed) {
+      const result = await setDiscordRole(user?.discordId, discordRoleFor(ent), after.has(ent));
+      if (!result.startsWith("skipped")) {
+        await logActivity(userId, "discord.role", `Discord ${ent === "course" ? "course" : "Echelon Commerce"} role: ${result}`, { level: result.startsWith("failed") ? "error" : "info" });
+      }
     }
   }
   return { applied: true, status };

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db, schema } from "@/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { statusGrantsAccess } from "@/lib/billing/access";
+import { planById, priceIdFor } from "@/lib/billing/plans";
 import { stripe } from "@/lib/billing/stripe";
 import { billingEnabled, env } from "@/lib/env";
 import { isSameOrigin } from "@/lib/same-origin";
@@ -14,11 +15,16 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.redirect(new URL("/login", base), 303);
   if (!billingEnabled()) return NextResponse.redirect(new URL("/subscription?error=not_configured", base), 303);
 
+  const form = await req.formData().catch(() => null);
+  const plan = planById(String(form?.get("plan") ?? "commerce"));
+  const price = plan ? priceIdFor(plan.id) : undefined;
+  if (!plan || !price) return NextResponse.redirect(new URL("/subscription?error=plan", base), 303);
+
   try {
     const s = stripe();
     let sub = await db.query.subscriptions.findFirst({ where: eq(schema.subscriptions.userId, user.id) });
-    // Already paying: send them to manage it instead of starting a second subscription.
-    if (sub && statusGrantsAccess(sub.status)) return NextResponse.redirect(new URL("/subscription", base), 303);
+    // Already paying: plan changes happen in Manage billing, so nobody ends up with two subscriptions.
+    if (sub && statusGrantsAccess(sub.status)) return NextResponse.redirect(new URL("/subscription?error=already", base), 303);
 
     let customer = sub?.stripeCustomerId;
     if (!customer) {
@@ -38,10 +44,10 @@ export async function POST(req: Request) {
       mode: "subscription",
       customer,
       client_reference_id: user.id,
-      line_items: [{ price: env().STRIPE_PRICE_ID!, quantity: 1 }],
-      subscription_data: { metadata: { userId: user.id } },
+      line_items: [{ price, quantity: 1 }],
+      subscription_data: { metadata: { userId: user.id, plan: plan.id } },
       allow_promotion_codes: true,
-      success_url: `${base}/subscription?checkout=success`,
+      success_url: `${base}/subscription?checkout=success&plan=${plan.id}`,
       cancel_url: `${base}/subscription?checkout=cancelled`,
     });
     return NextResponse.redirect(session.url!, 303);

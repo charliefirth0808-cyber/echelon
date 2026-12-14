@@ -70,6 +70,8 @@ export const subscriptions = pgTable("subscriptions", {
     .references(() => users.id, { onDelete: "cascade" }),
   stripeCustomerId: text("stripe_customer_id").unique(),
   stripeSubscriptionId: text("stripe_subscription_id").unique(),
+  // Which plan (Stripe price) the member is on; decides what they can access.
+  priceId: text("price_id"),
   status: subscriptionStatus("status").notNull().default("inactive"),
   currentPeriodEnd: ts("current_period_end"),
   cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
@@ -84,6 +86,40 @@ export const stripeEvents = pgTable("stripe_events", {
   type: text("type").notNull(),
   receivedAt: ts("received_at").notNull().defaultNow(),
 });
+
+// Course lessons. Videos are hosted elsewhere (e.g. Bunny Stream, Mux, Vercel Blob) and referenced by URL.
+export const lessons = pgTable(
+  "lessons",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    module: text("module").notNull(),
+    position: integer("position").notNull().default(0),
+    title: text("title").notNull(),
+    description: text("description"),
+    videoUrl: text("video_url"),
+    posterUrl: text("poster_url"),
+    durationMin: integer("duration_min"),
+    // Free previews can be watched by anyone signed in.
+    isFreePreview: boolean("is_free_preview").notNull().default(false),
+    published: boolean("published").notNull().default(true),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("lessons_order_idx").on(t.module, t.position)],
+);
+
+export const lessonProgress = pgTable(
+  "lesson_progress",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    lessonId: uuid("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    completedAt: ts("completed_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("lesson_progress_pk").on(t.userId, t.lessonId)],
+);
 
 export const platform = pgEnum("platform", [
   "shopify",

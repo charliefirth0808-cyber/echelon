@@ -1,7 +1,8 @@
 import { CheckCircle2, CreditCard } from "lucide-react";
 import { PageHeader } from "@/components/page";
 import { requireUser } from "@/lib/auth/session";
-import { getSubscription, statusGrantsAccess } from "@/lib/billing/access";
+import { entitlementsOf, getSubscription, statusGrantsAccess } from "@/lib/billing/access";
+import { availablePlans, planForPrice, PLANS } from "@/lib/billing/plans";
 import { stripe } from "@/lib/billing/stripe";
 import { billingEnabled } from "@/lib/env";
 
@@ -21,6 +22,10 @@ const NOTICE: Record<string, string> = {
   "checkout=success": "Thanks for subscribing! Your access turns on as soon as Stripe confirms the payment (usually a few seconds). Refresh if it hasn't yet.",
   "checkout=cancelled": "Checkout was cancelled. You haven't been charged.",
   "locked=1": "That page needs an active Echelon Commerce membership.",
+  "locked=commerce": "The dashboard is part of Echelon Commerce and All-Access.",
+  "locked=course": "The course is part of Echelon Course and All-Access.",
+  "error=already": "You already have a membership. Use Manage billing to switch plans.",
+  "error=plan": "That plan isn't available yet.",
   "error=checkout": "We couldn't start checkout. Try again in a moment.",
   "error=portal": "We couldn't open billing. Try again in a moment.",
   "error=not_configured": "Billing isn't set up on this server yet.",
@@ -53,71 +58,101 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
   const sub = await getSubscription(user.id);
   const status = sub?.status ?? "inactive";
   const has = statusGrantsAccess(status);
+  const ents = entitlementsOf(sub);
+  const plan = planForPrice(sub?.priceId);
+  const purchasable = availablePlans();
   const s = STATUS[status];
   const history = enabled ? await invoices(sub?.stripeCustomerId) : { items: [], error: false };
 
   return (
     <>
-      <PageHeader title="Subscription" subtitle="Your Echelon Commerce membership and billing." />
+      <PageHeader title="Membership" subtitle="Your Echelon plan and billing." />
       {noticeKey && (
         <p role="status" className={`rounded-xl border px-4 py-3 text-sm ${noticeKey.startsWith("checkout=success") ? "border-brand/30 bg-brand/10 text-brand-soft" : "border-warn/30 bg-warn/10 text-warn"}`}>
           {NOTICE[noticeKey]}
         </p>
       )}
 
-      <section className="glass flex flex-wrap gap-6 p-6">
-        <div className="flex min-w-[260px] flex-1 flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <h2 className="font-display text-xl font-semibold">Echelon Commerce</h2>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.cls}`}>{s.label}</span>
-          </div>
-          <p className="font-display text-4xl font-semibold">
-            $10<span className="text-base font-medium text-muted"> / month</span>
-          </p>
-          {sub?.currentPeriodEnd && has && (
+      {has ? (
+        <section className="glass flex flex-wrap gap-6 p-6">
+          <div className="flex min-w-[260px] flex-1 flex-col gap-3">
+            <div className="flex items-center gap-3">
+              <h2 className="font-display text-xl font-semibold">{plan?.name ?? "Echelon membership"}</h2>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.cls}`}>{s.label}</span>
+            </div>
+            {plan && (
+              <p className="font-display text-4xl font-semibold">
+                {plan.price}
+                <span className="text-base font-medium text-muted"> / month</span>
+              </p>
+            )}
+            {sub?.currentPeriodEnd && (
+              <p className="text-sm text-muted">
+                {sub.cancelAtPeriodEnd ? "Access ends" : "Renews"} on <b className="text-fg">{date(sub.currentPeriodEnd)}</b>
+                {sub.cancelAtPeriodEnd && ". You won't be charged again."}
+              </p>
+            )}
+            {status === "past_due" && <p className="text-sm text-danger">Your last payment failed. Update your card in Manage billing to keep access.</p>}
             <p className="text-sm text-muted">
-              {sub.cancelAtPeriodEnd ? "Access ends" : "Renews"} on <b className="text-fg">{date(sub.currentPeriodEnd)}</b>
-              {sub.cancelAtPeriodEnd && ". You won't be charged again."}
+              Includes: {[ents.has("commerce") && "Echelon Commerce dashboard", ents.has("course") && "Echelon Course"].filter(Boolean).join(" + ")}
             </p>
-          )}
-          {status === "past_due" && <p className="text-sm text-danger">Your last payment failed. Update your card in Manage billing to keep access.</p>}
-          <ul className="flex flex-col gap-1.5 text-sm text-muted">
-            {["Connect multiple Shopify stores and eBay accounts", "Combined dashboard, charts and store comparison", "Profit tracking and exports", "Echelon Commerce role in the Discord"].map((f) => (
-              <li key={f} className="flex items-center gap-2">
-                <CheckCircle2 size={15} className="text-brand-bright" aria-hidden="true" /> {f}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="flex flex-col justify-end gap-2">
-          {!enabled ? (
-            <>
-              <button className="btn" disabled>
-                Subscribe
-              </button>
-              <span className="text-xs text-faint">Billing turns on once Stripe keys are added to the server.</span>
-            </>
-          ) : has ? (
+          </div>
+          <div className="flex flex-col justify-end gap-2">
             <form method="post" action="/api/billing/portal">
               <button className="btn">
                 <CreditCard size={16} aria-hidden="true" /> Manage billing
               </button>
             </form>
-          ) : (
-            <>
-              <form method="post" action="/api/billing/checkout">
-                <button className="btn btn-primary">Subscribe for $10/month</button>
-              </form>
-              {sub?.stripeCustomerId && (
-                <form method="post" action="/api/billing/portal">
-                  <button className="btn w-full">Billing history & cards</button>
-                </form>
-              )}
-            </>
+            <span className="text-xs text-faint">Switch plans, change card or cancel.</span>
+          </div>
+        </section>
+      ) : (
+        <section className="flex flex-col gap-3">
+          {status !== "inactive" && (
+            <p className="text-sm text-muted">
+              Membership status: <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.cls}`}>{s.label}</span>
+            </p>
+          )}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-3.5">
+            {(enabled ? purchasable : PLANS).map((p) => (
+              <div key={p.id} className={`glass flex flex-col gap-3 p-5 ${p.id === "bundle" ? "border-brand/35" : ""}`}>
+                <div className="flex items-center justify-between">
+                  <h2 className="font-display text-lg font-semibold">{p.name}</h2>
+                  {p.id === "bundle" && <span className="rounded-full bg-brand/14 px-2 py-0.5 text-[11px] font-semibold text-brand-soft">Best value</span>}
+                </div>
+                <p className="font-display text-3xl font-semibold">
+                  {p.price}
+                  <span className="text-sm font-medium text-muted"> / month</span>
+                </p>
+                <ul className="flex flex-1 flex-col gap-1.5 text-sm text-muted">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex items-center gap-2">
+                      <CheckCircle2 size={14} className="shrink-0 text-brand-bright" aria-hidden="true" /> {f}
+                    </li>
+                  ))}
+                </ul>
+                {enabled ? (
+                  <form method="post" action="/api/billing/checkout">
+                    <input type="hidden" name="plan" value={p.id} />
+                    <button className={`btn w-full ${p.id === "bundle" ? "btn-primary" : ""}`}>Subscribe</button>
+                  </form>
+                ) : (
+                  <button className="btn w-full" disabled>
+                    Subscribe
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          {!enabled && <span className="text-xs text-faint">Billing turns on once Stripe keys are added to the server.</span>}
+          {enabled && sub?.stripeCustomerId && (
+            <form method="post" action="/api/billing/portal">
+              <button className="btn">Billing history & cards</button>
+            </form>
           )}
           <span className="text-xs text-faint">Secure checkout by Stripe. Cancel anytime.</span>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="glass flex flex-col gap-3 p-6">
         <h2 className="text-[15px] font-semibold">Billing history</h2>

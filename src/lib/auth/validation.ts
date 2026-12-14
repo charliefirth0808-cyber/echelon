@@ -44,3 +44,9 @@ export function fieldErrors(error: z.ZodError) {
   }
   return out;
 }
+
+// Only same-site relative paths are allowed as a post-login destination.
+export function safeNext(v: FormDataEntryValue | string | null | undefined) {
+  const s = typeof v === "string" ? v : "";
+  return s.startsWith("/") && !s.startsWith("//") && !s.includes("\\") ? s : "/";
+}

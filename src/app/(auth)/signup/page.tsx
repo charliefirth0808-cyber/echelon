@@ -41,13 +41,30 @@ export default function SignupPage() {
         error={state?.fieldErrors?.password}
       />
       <input type="hidden" name="timezone" value={tz} />
+      <Suspense>
+        <NextField />
+      </Suspense>
       <SubmitButton>Create account</SubmitButton>
       <p className="text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-brand-bright hover:text-brand-soft">
-          Log in
-        </Link>
+        <Suspense fallback={<Link href="/login" className="font-medium text-brand-bright hover:text-brand-soft">Log in</Link>}>
+          <AltLink path="/login" label="Log in" />
+        </Suspense>
       </p>
     </form>
+  );
+}
+
+function NextField() {
+  const next = useSearchParams().get("next");
+  return next ? <input type="hidden" name="next" value={next} /> : null;
+}
+
+function AltLink({ path, label }: { path: string; label: string }) {
+  const next = useSearchParams().get("next");
+  return (
+    <Link href={next ? `${path}?next=${encodeURIComponent(next)}` : path} className="font-medium text-brand-bright hover:text-brand-soft">
+      {label}
+    </Link>
   );
 }

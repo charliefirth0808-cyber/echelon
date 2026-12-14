@@ -8,7 +8,7 @@ import { logActivity } from "@/lib/activity";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "@/lib/auth/password";
 import { rateLimit, resetRateLimit } from "@/lib/auth/rate-limit";
 import { createSession, destroySession, requireUser } from "@/lib/auth/session";
-import { fieldErrors, keep, loginSchema, signupSchema, type FormState } from "@/lib/auth/validation";
+import { fieldErrors, keep, loginSchema, safeNext, signupSchema, type FormState } from "@/lib/auth/validation";
 
 async function clientIp() {
   const h = await headers();
@@ -37,7 +37,7 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
 
   await logActivity(user.id, "account.created", "Echelon Commerce account created");
   await createSession(user.id);
-  redirect("/dashboard");
+  redirect(safeNext(form.get("next")));
 }
 
 export async function login(_: FormState, form: FormData): Promise<FormState> {
@@ -60,7 +60,7 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
 
   resetRateLimit(key);
   await createSession(user.id);
-  redirect("/dashboard");
+  redirect(safeNext(form.get("next")));
 }
 
 export async function logout() {

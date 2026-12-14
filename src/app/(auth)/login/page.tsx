@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { Suspense, useActionState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Field, FormError, SubmitButton } from "@/components/form";
 import { login } from "../actions";
 
@@ -16,13 +17,30 @@ export default function LoginPage() {
       <FormError message={state?.error} />
       <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={state?.values?.email} error={state?.fieldErrors?.email} />
       <Field label="Password" name="password" type="password" autoComplete="current-password" error={state?.fieldErrors?.password} />
+      <Suspense>
+        <NextField />
+      </Suspense>
       <SubmitButton>Log in</SubmitButton>
       <p className="text-center text-sm text-muted">
         New here?{" "}
-        <Link href="/signup" className="font-medium text-brand-bright hover:text-brand-soft">
-          Create an account
-        </Link>
+        <Suspense fallback={<Link href="/signup" className="font-medium text-brand-bright hover:text-brand-soft">Create an account</Link>}>
+          <AltLink path="/signup" label="Create an account" />
+        </Suspense>
       </p>
     </form>
+  );
+}
+
+function NextField() {
+  const next = useSearchParams().get("next");
+  return next ? <input type="hidden" name="next" value={next} /> : null;
+}
+
+function AltLink({ path, label }: { path: string; label: string }) {
+  const next = useSearchParams().get("next");
+  return (
+    <Link href={next ? `${path}?next=${encodeURIComponent(next)}` : path} className="font-medium text-brand-bright hover:text-brand-soft">
+      {label}
+    </Link>
   );
 }
