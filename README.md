@@ -1,8 +1,6 @@
-# Echelon Commerce
+# Echelon
 
-One dashboard. Every store. Complete control.
-
-The multi-store e-commerce dashboard for Echelon members ($10/month).
+The Echelon member app: the course and the multi-store dashboard, sold as Echelon Course ($20/mo), Echelon Dashboard ($10/mo) and All-Access ($25/mo).
 
 ## Status
 

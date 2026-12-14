@@ -21,7 +21,7 @@ export function statusGrantsAccess(status: SubStatus | undefined) {
 export function entitlementsOf(sub: Pick<SubRow, "status" | "priceId"> | undefined | null): Set<Entitlement> {
   if (!sub || !statusGrantsAccess(sub.status)) return new Set();
   // A subscription whose price isn't one of the configured plans (e.g. an old price)
-  // keeps Echelon Commerce access, the original product.
+  // keeps dashboard access, the original product.
   const plan = planForPrice(sub.priceId);
   return new Set(plan ? plan.grants : ["commerce"]);
 }

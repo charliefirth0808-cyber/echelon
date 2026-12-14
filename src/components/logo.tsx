@@ -14,12 +14,9 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <span className="flex items-center gap-2.5">
       <LogoMark />
       {!compact && (
-        <span className="flex flex-col leading-tight">
-          <span className="font-display text-[15px] font-bold tracking-[0.22em]">ECHELON</span>
-          <span className="text-[11px] tracking-[0.08em] text-faint">COMMERCE</span>
-        </span>
+        <span className="font-display text-[15px] font-bold tracking-[0.22em]">ECHELON</span>
       )}
-      <span className="sr-only">Echelon Commerce</span>
+      <span className="sr-only">Echelon</span>
     </span>
   );
 }

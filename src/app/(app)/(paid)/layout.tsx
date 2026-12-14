@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requirePaidAccess } from "@/lib/billing/access";
 
-// Pages that need an active Echelon Commerce membership.
+// Pages that need an active Echelon Dashboard or All-Access plan.
 export default async function PaidLayout({ children }: { children: React.ReactNode }) {
   const { sub } = await requirePaidAccess();
   return (

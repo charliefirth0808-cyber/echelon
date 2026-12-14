@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Echelon Commerce", template: "%s · Echelon Commerce" },
-  description: "One dashboard. Every store. Complete control.",
+  title: { default: "Echelon", template: "%s · Echelon" },
+  description: "Your Echelon course and store dashboard in one place.",
 };
 
 export const viewport: Viewport = { themeColor: "#08090b" };

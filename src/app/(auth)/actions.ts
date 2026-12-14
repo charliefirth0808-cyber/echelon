@@ -35,7 +35,7 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
     .returning({ id: schema.users.id });
   if (!user) return { fieldErrors: { email: "An account with this email already exists. Log in instead." }, values };
 
-  await logActivity(user.id, "account.created", "Echelon Commerce account created");
+  await logActivity(user.id, "account.created", "Echelon account created");
   await createSession(user.id);
   redirect(safeNext(form.get("next")));
 }

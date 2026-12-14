@@ -12,7 +12,7 @@ export default function LoginPage() {
     <form action={action} className="flex flex-col gap-5" noValidate>
       <div className="flex flex-col gap-1">
         <h1 className="font-display text-2xl font-semibold">Log in</h1>
-        <p className="text-sm text-muted">Welcome back to Echelon Commerce.</p>
+        <p className="text-sm text-muted">Welcome back to Echelon.</p>
       </div>
       <FormError message={state?.error} />
       <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={state?.values?.email} error={state?.fieldErrors?.email} />
