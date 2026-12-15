@@ -3,7 +3,7 @@ import { CheckCircle2, GraduationCap, Lock, PlayCircle, Settings2 } from "lucide
 import { EmptyState, PageHeader } from "@/components/page";
 import { requireUser } from "@/lib/auth/session";
 import { hasEntitlement } from "@/lib/billing/access";
-import { byModule, completedIds, listLessons } from "@/lib/course";
+import { byModule, completedIds, listLessons, safeMediaUrl } from "@/lib/course";
 import { isAdminEmail } from "@/lib/env";
 
 export const metadata = { title: "Course" };
@@ -64,25 +64,34 @@ export default async function CoursePage() {
             <ol className="flex flex-col">
               {m.items.map((l) => {
                 const open = access || l.isFreePreview;
+                const thumb = safeMediaUrl(l.posterUrl);
                 return (
                   <li key={l.id}>
                     <Link
                       href={`/course/${l.id}`}
-                      className="flex min-h-[56px] items-center gap-3 rounded-xl px-4 py-2.5 transition-colors hover:bg-white/5"
+                      className="flex items-center gap-4 rounded-xl px-3 py-2.5 transition-colors hover:bg-white/5"
                     >
-                      {done.has(l.id) ? (
-                        <CheckCircle2 size={18} className="shrink-0 text-brand-bright" aria-label="Completed" />
-                      ) : open ? (
-                        <PlayCircle size={18} className="shrink-0 text-muted" aria-hidden="true" />
-                      ) : (
-                        <Lock size={16} className="shrink-0 text-faint" aria-label="Locked" />
-                      )}
-                      <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="relative aspect-video w-[132px] shrink-0 overflow-hidden rounded-lg border border-line bg-gradient-to-br from-brand/25 to-black sm:w-[176px]">
+                        {thumb && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={thumb} alt="" loading="lazy" className={`h-full w-full object-cover ${open ? "" : "opacity-50"}`} />
+                        )}
+                        <span className="absolute inset-0 grid place-items-center">
+                          {done.has(l.id) ? (
+                            <CheckCircle2 size={26} className="rounded-full bg-black/60 text-brand-bright" aria-label="Completed" />
+                          ) : open ? (
+                            <PlayCircle size={28} className="rounded-full bg-black/50 text-white" aria-hidden="true" />
+                          ) : (
+                            <Lock size={20} className="text-white/80" aria-label="Locked" />
+                          )}
+                        </span>
+                        {l.durationMin && <span className="absolute bottom-1 right-1 rounded bg-black/75 px-1.5 text-[11px] font-semibold text-white">{l.durationMin} min</span>}
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className={`text-sm font-medium ${open ? "" : "text-muted"}`}>{l.title}</span>
-                        {l.description && <span className="truncate text-xs text-faint">{l.description}</span>}
+                        {l.description && <span className="line-clamp-2 text-xs text-faint">{l.description}</span>}
                       </span>
                       {l.isFreePreview && !access && <span className="rounded-full bg-brand/14 px-2 py-0.5 text-[11px] font-semibold text-brand-soft">Free</span>}
-                      {l.durationMin && <span className="text-xs text-faint">{l.durationMin} min</span>}
                     </Link>
                   </li>
                 );
