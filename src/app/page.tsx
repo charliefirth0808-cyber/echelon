@@ -197,11 +197,11 @@ export default async function Home() {
               </li>
             ))}
           </ol>
+          <div className="w-full"><video src="/home/product-course.mp4" poster="/home/product-course.jpg" controls playsInline preload="none" aria-label="Echelon Course guide video" className="aspect-video w-full rounded-2xl border border-white/10 bg-black" /></div>
         </section>
 
         <section id="dashboard" className="flex flex-wrap-reverse items-center gap-12 border-t border-line py-16">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/home/dashboard.jpg" width={1192} height={760} alt="Store performance comparison and revenue chart in Echelon Dashboard" className="h-auto w-full min-w-0 flex-[1.3_1_520px] rounded-2xl border border-white/10" />
+          <div className="w-full min-w-0 flex-[1.3_1_520px]"><video src="/home/product-dashboard.mp4" poster="/home/product-dashboard.jpg" controls playsInline preload="none" aria-label="Echelon Dashboard guide video" className="aspect-video w-full rounded-2xl border border-white/10 bg-black" /></div>
           <div className="flex flex-[1_1_340px] flex-col gap-4">
             <Eyebrow>ECHELON DASHBOARD</Eyebrow>
             <H2>Every store. One dashboard.</H2>
@@ -260,6 +260,7 @@ export default async function Home() {
                 Join the Inner Circle
               </Link>
             </div>
+            <div className="w-full"><video src="/home/product-circle.mp4" poster="/home/product-circle.jpg" controls playsInline preload="none" aria-label="Inner Circle guide video" className="aspect-video w-full rounded-2xl border border-white/10 bg-black" /></div>
           </div>
           <div id="seo" className="relative mt-4 flex flex-wrap items-center gap-6 rounded-2xl border-2 border-brand-bright/60 bg-brand/10 p-6 shadow-[0_0_40px_-12px] shadow-brand-bright/50">
             <span className="absolute -top-3 left-6 rounded-full bg-brand-bright px-3 py-1 text-xs font-bold tracking-wide text-[#06130e]">COMING SOON</span>
@@ -282,6 +283,7 @@ export default async function Home() {
                 Get notified
               </a>
             </div>
+            <div className="w-full"><video src="/home/product-seo.mp4" poster="/home/product-seo.jpg" controls playsInline preload="none" aria-label="SEO Autopilot guide video" className="aspect-video w-full rounded-2xl border border-white/10 bg-black" /></div>
           </div>
           <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4">
             <div className="glass flex flex-wrap items-center gap-3.5 px-6 py-5">
