@@ -80,6 +80,7 @@ export async function upsertEbayOrders(store: { id: string; userId: string }, or
     for (const l of o.lineItems)
       if (l.legacyItemId) listings.set(l.legacyItemId, { title: l.title, sku: l.sku || null, price: Math.round(cents(l.lineItemCost) / Math.max(1, l.quantity)) });
   const prodMap = new Map<string, string>();
+  const prodCost = new Map<string, number | null>();
   if (listings.size) {
     const rows = await db
       .insert(schema.products)
@@ -98,8 +99,11 @@ export async function upsertEbayOrders(store: { id: string; userId: string }, or
         target: [schema.products.storeId, schema.products.externalId],
         set: { title: excluded("title"), priceCents: excluded("price_cents"), updatedAt: new Date() },
       })
-      .returning({ id: schema.products.id, externalId: schema.products.externalId });
-    rows.forEach((r) => prodMap.set(r.externalId, r.id));
+      .returning({ id: schema.products.id, externalId: schema.products.externalId, cost: schema.products.costCents });
+    rows.forEach((r) => {
+      prodMap.set(r.externalId, r.id);
+      prodCost.set(r.externalId, r.cost);
+    });
   }
 
   const buyers = [...new Set(orders.map((o) => o.buyer?.username).filter(Boolean) as string[])];
@@ -166,6 +170,8 @@ export async function upsertEbayOrders(store: { id: string; userId: string }, or
             sku: l.sku || null,
             quantity: l.quantity,
             unitPriceCents: Math.round(cents(l.lineItemCost) / Math.max(1, l.quantity)),
+            // eBay has no product cost; use the cost the member entered in Echelon.
+            unitCostCents: l.legacyItemId ? (prodCost.get(l.legacyItemId) ?? null) : null,
           })),
         );
       }

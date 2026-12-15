@@ -159,12 +159,16 @@ async function upsertOrders(store: StoreRef, items: ShopifyOrder[]) {
   // Product ids referenced by line items.
   const productExt = [...new Set(items.flatMap((o) => o.lineItems.nodes.map((l) => l.product?.id).filter(Boolean) as string[]))];
   const prodMap = new Map<string, string>();
+  const prodCost = new Map<string, number | null>();
   if (productExt.length) {
     const rows = await db
-      .select({ id: schema.products.id, externalId: schema.products.externalId })
+      .select({ id: schema.products.id, externalId: schema.products.externalId, cost: schema.products.costCents })
       .from(schema.products)
       .where(and(eq(schema.products.storeId, store.id), inArray(schema.products.externalId, productExt)));
-    rows.forEach((r) => prodMap.set(r.externalId, r.id));
+    rows.forEach((r) => {
+      prodMap.set(r.externalId, r.id);
+      prodCost.set(r.externalId, r.cost);
+    });
   }
 
   for (const o of items) {
@@ -226,7 +230,8 @@ async function upsertOrders(store: StoreRef, items: ShopifyOrder[]) {
               sku: l.sku || null,
               quantity: l.quantity,
               unitPriceCents: amt(l.originalUnitPriceSet),
-              unitCostCents: cost ? cents(cost) : null,
+              // Shopify's cost when it has one, otherwise the cost the member entered in Echelon.
+              unitCostCents: cost ? cents(cost) : l.product ? (prodCost.get(l.product.id) ?? null) : null,
             };
           }),
         );

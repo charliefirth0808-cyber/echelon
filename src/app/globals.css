@@ -85,6 +85,42 @@ body {
     color: var(--color-fg);
     font-size: 15px;
   }
+  .data-table {
+    width: 100%;
+    font-size: 14px;
+    border-collapse: collapse;
+  }
+  .data-table th {
+    text-align: left;
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--color-muted);
+    padding: 10px 12px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.05);
+    vertical-align: middle;
+  }
+  .data-table tbody tr:hover {
+    background: rgb(255 255 255 / 0.03);
+  }
+  .data-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
   .input:focus {
     outline: none;
     border-color: var(--color-brand);
