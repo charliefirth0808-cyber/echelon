@@ -25,6 +25,12 @@ const schema = z.object({
   // Shopify app (Dev Dashboard → app → Settings)
   SHOPIFY_CLIENT_ID: z.string().optional(),
   SHOPIFY_CLIENT_SECRET: z.string().optional(),
+  // eBay app (developer.ebay.com → Application Keys)
+  EBAY_CLIENT_ID: z.string().optional(),
+  EBAY_CLIENT_SECRET: z.string().optional(),
+  EBAY_RUNAME: z.string().optional(),
+  // Token typed into eBay's account-deletion notification settings (32–80 letters, numbers, _ or -)
+  EBAY_VERIFICATION_TOKEN: z.string().optional(),
   // Comma-separated emails that can manage course lessons
   ADMIN_EMAILS: z.string().optional(),
   // Vercel sends this as a Bearer token to scheduled jobs
