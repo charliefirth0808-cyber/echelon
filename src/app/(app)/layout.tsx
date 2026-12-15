@@ -1,10 +1,13 @@
 import { Sidebar } from "@/components/sidebar";
 import { requireUser } from "@/lib/auth/session";
 import { isAdminEmail } from "@/lib/env";
+import { redirect } from "next/navigation";
+import { isLaunched } from "@/lib/launch";
 import { logout } from "../(auth)/actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  if (!isAdminEmail(user.email) && !(await isLaunched())) redirect("/");
   return (
     <div className="md:flex">
       <Sidebar userName={user.name || user.email} logout={logout} isAdmin={isAdminEmail(user.email)} />

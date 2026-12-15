@@ -3,6 +3,8 @@ import { LogoMark } from "@/components/logo";
 import { getCurrentUser } from "@/lib/auth/session";
 import { PLANS } from "@/lib/billing/plans";
 import { env } from "@/lib/env";
+import { ComingSoon } from "@/components/launch/coming-soon";
+import { canSeeFullSite } from "@/lib/launch";
 
 export const metadata = {
   title: { absolute: "Echelon · Build your store alongside people building theirs" },
@@ -45,6 +47,7 @@ const FAQ = [
 ];
 
 export default async function Home() {
+  if (!(await canSeeFullSite())) return <ComingSoon />;
   const user = await getCurrentUser();
   const lessonVideo = env().LESSON1_VIDEO_URL ?? "/home/lesson-01.mp4";
   const plans = [PLANS.find((p) => p.id === "commerce")!, PLANS.find((p) => p.id === "course")!, PLANS.find((p) => p.id === "bundle")!];

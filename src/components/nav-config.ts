@@ -16,7 +16,7 @@ import {
   ShoppingBag,
   TrendingUp,
   Users,
-  type LucideIcon, Crown } from "lucide-react";
+  type LucideIcon, Crown, Rocket } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -73,5 +73,6 @@ export const ADMIN_NAV = {
   items: [
     { href: "/admin/members", label: "Members & giveaways", icon: Gift },
     { href: "/admin/lessons", label: "Manage lessons", icon: Clapperboard },
+    { href: "/admin/launch", label: "Launch", icon: Rocket },
   ],
 };

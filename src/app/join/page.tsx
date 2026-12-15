@@ -5,11 +5,13 @@ import { Logo } from "@/components/logo";
 import { getCurrentUser } from "@/lib/auth/session";
 import { userEntitlements } from "@/lib/billing/access";
 import { planById, priceIdFor } from "@/lib/billing/plans";
+import { canSeeFullSite } from "@/lib/launch";
 
 export const metadata = { title: "Join" };
 
 // Landing spot for the website's Buy buttons: /join?plan=commerce|course|bundle
 export default async function JoinPage({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
+  if (!(await canSeeFullSite())) redirect("/");
   const { plan: planId } = await searchParams;
   const plan = planById(planId) ?? planById("bundle")!;
   const user = await getCurrentUser();

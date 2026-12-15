@@ -401,3 +401,10 @@ export const circleSubscriptions = pgTable("circle_subscriptions", {
   lastEventAt: ts("last_event_at"),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
+
+// Site-wide switches an admin can flip without a redeploy (e.g. "launched").
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

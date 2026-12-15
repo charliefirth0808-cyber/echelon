@@ -7,12 +7,14 @@ import { planById, priceIdFor } from "@/lib/billing/plans";
 import { stripe } from "@/lib/billing/stripe";
 import { billingEnabled, env } from "@/lib/env";
 import { isSameOrigin } from "@/lib/same-origin";
+import { canSeeFullSite } from "@/lib/launch";
 
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return new NextResponse("Forbidden", { status: 403 });
   const user = await getCurrentUser();
   const base = env().APP_URL;
   if (!user) return NextResponse.redirect(new URL("/login", base), 303);
+  if (!(await canSeeFullSite())) return NextResponse.redirect(new URL("/", base), 303);
   if (!billingEnabled()) return NextResponse.redirect(new URL("/subscription?error=not_configured", base), 303);
 
   const form = await req.formData().catch(() => null);
