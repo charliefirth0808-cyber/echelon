@@ -9,6 +9,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The Inner Circle toolkit is read from disk by its gated download route.
+  outputFileTracingIncludes: { "/api/circle/toolkit": ["./private/templates/**"] },
   poweredByHeader: false,
   serverExternalPackages: ["@node-rs/argon2"],
   async headers() {

@@ -384,3 +384,20 @@ export const milestonesAwarded = pgTable(
   },
   (t) => [uniqueIndex("milestones_user_ms").on(t.userId, t.milestone)],
 );
+
+// Inner Circle is an add-on subscription that stacks on top of any plan, so it has its own row.
+export const circleSubscriptions = pgTable("circle_subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id").unique(),
+  priceId: text("price_id"),
+  status: subscriptionStatus("status").notNull().default("inactive"),
+  currentPeriodEnd: ts("current_period_end"),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  lastEventAt: ts("last_event_at"),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});

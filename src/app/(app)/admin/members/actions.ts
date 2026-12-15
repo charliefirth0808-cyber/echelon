@@ -15,7 +15,7 @@ import { applyRoleChanges } from "@/lib/billing/roles";
 
 const grantSchema = z.object({
   email: emailSchema,
-  plan: z.enum(["commerce", "course", "bundle"]),
+  plan: z.enum(["commerce", "course", "bundle", "circle"]),
   duration: z.string(),
   customMonths: z.string().optional(),
   note: z.string().trim().max(200).optional(),

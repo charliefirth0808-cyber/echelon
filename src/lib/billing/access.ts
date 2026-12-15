@@ -48,10 +48,17 @@ export function grantEntitlements(grants: Pick<Grant, "plan">[]): Set<Entitlemen
   return new Set(grants.flatMap((g) => planById(g.plan)?.grants ?? []));
 }
 
+export async function getCircleSubscription(userId: string) {
+  return db.query.circleSubscriptions.findFirst({ where: eq(schema.circleSubscriptions.userId, userId) });
+}
+
+export const circleEntitlements = (c: { status: SubStatus } | undefined | null) =>
+  new Set<Entitlement>(c && statusGrantsAccess(c.status) ? ["circle"] : []);
+
 export async function userEntitlements(user: { id: string; email: string }) {
-  const [sub, grants] = await Promise.all([getSubscription(user.id), activeGrants(user.email)]);
-  const ents = new Set<Entitlement>([...entitlementsOf(sub), ...grantEntitlements(grants)]);
-  return { ents, sub, grants };
+  const [sub, grants, circle] = await Promise.all([getSubscription(user.id), activeGrants(user.email), getCircleSubscription(user.id)]);
+  const ents = new Set<Entitlement>([...entitlementsOf(sub), ...grantEntitlements(grants), ...circleEntitlements(circle)]);
+  return { ents, sub, grants, circle };
 }
 
 export async function requireEntitlement(ent: Entitlement) {

@@ -3,8 +3,8 @@ import { eq, or } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db, schema } from "@/db";
 import { logActivity } from "@/lib/activity";
-import { entitlementsOf, statusGrantsAccess, type SubStatus } from "./access";
-import { planForPrice } from "./plans";
+import { circleEntitlements, entitlementsOf, statusGrantsAccess, type SubStatus } from "./access";
+import { isCirclePrice, planForPrice } from "./plans";
 import { applyRoleChanges, grantEntsForUser } from "./roles";
 
 const KNOWN: SubStatus[] = ["trialing", "active", "past_due", "canceled", "unpaid", "incomplete"];
@@ -38,6 +38,8 @@ const STATUS_TEXT: Record<SubStatus, string> = {
 // Applies a subscription snapshot from a Stripe event. Events can arrive out of
 // order, so a snapshot older than the last one applied is ignored.
 export async function applySubscription(sub: Stripe.Subscription, eventCreated: number) {
+  const firstPrice = sub.items?.data?.[0]?.price?.id;
+  if (isCirclePrice(firstPrice) || sub.metadata?.plan === "circle") return applyCircleSubscription(sub, eventCreated);
   const cust = customerId(sub.customer);
   const metaUser = sub.metadata?.userId;
   const existing = await db.query.subscriptions.findFirst({
@@ -81,5 +83,47 @@ export async function applySubscription(sub: Stripe.Subscription, eventCreated: 
     await logActivity(userId, "billing.plan_changed", `Plan changed to ${planForPrice(priceId)?.name ?? "a new plan"}`);
   }
   await applyRoleChanges(userId, before, after);
+  return { applied: true, status };
+}
+
+// Inner Circle add-on: same rules, its own row, so it never replaces the member's main plan.
+async function applyCircleSubscription(sub: Stripe.Subscription, eventCreated: number) {
+  const cust = customerId(sub.customer);
+  const metaUser = sub.metadata?.userId;
+  const existing = await db.query.circleSubscriptions.findFirst({
+    where: or(eq(schema.circleSubscriptions.stripeSubscriptionId, sub.id), ...(metaUser ? [eq(schema.circleSubscriptions.userId, metaUser)] : [])),
+  });
+  let userId: string | undefined = existing?.userId ?? metaUser;
+  if (!userId) {
+    const main = await db.query.subscriptions.findFirst({ where: eq(schema.subscriptions.stripeCustomerId, cust) });
+    userId = main?.userId;
+  }
+  if (!userId) return { applied: false, reason: "no matching user" };
+  const uid: string = userId;
+  const eventAt = new Date(eventCreated * 1000);
+  if (existing?.lastEventAt && existing.lastEventAt > eventAt) return { applied: false, reason: "stale event" };
+  if (existing?.stripeSubscriptionId && existing.stripeSubscriptionId !== sub.id && statusGrantsAccess(existing.status) && !statusGrantsAccess(mapStatus(sub.status))) {
+    return { applied: false, reason: "older subscription" };
+  }
+  const status = mapStatus(sub.status);
+  const values = {
+    userId: uid,
+    stripeCustomerId: cust,
+    stripeSubscriptionId: sub.id,
+    priceId: sub.items?.data?.[0]?.price?.id ?? existing?.priceId ?? null,
+    status,
+    currentPeriodEnd: periodEnd(sub),
+    cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end || sub.cancel_at),
+    lastEventAt: eventAt,
+    updatedAt: new Date(),
+  };
+  await db.insert(schema.circleSubscriptions).values(values).onConflictDoUpdate({ target: schema.circleSubscriptions.userId, set: values });
+  const free = await grantEntsForUser(uid);
+  const before = new Set([...circleEntitlements(existing), ...free]);
+  const after = new Set([...circleEntitlements({ status }), ...free]);
+  if (existing?.status !== status) {
+    await logActivity(uid, `billing.circle_${status}`, `Inner Circle: ${STATUS_TEXT[status].toLowerCase()}`, { level: status === "past_due" || status === "unpaid" ? "warn" : "info" });
+  }
+  await applyRoleChanges(uid, before, after);
   return { applied: true, status };
 }

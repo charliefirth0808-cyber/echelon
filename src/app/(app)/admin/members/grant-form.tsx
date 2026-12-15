@@ -35,6 +35,7 @@ export function GrantForm() {
           <option value="commerce">Echelon Dashboard</option>
           <option value="course">Echelon Course</option>
           <option value="bundle">All-Access (both)</option>
+          <option value="circle">Inner Circle</option>
         </select>
       </div>
       <fieldset className="flex flex-col gap-2 sm:col-span-2">

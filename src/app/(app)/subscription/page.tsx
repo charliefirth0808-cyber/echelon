@@ -1,8 +1,8 @@
 import { CheckCircle2, CreditCard } from "lucide-react";
 import { PageHeader } from "@/components/page";
 import { requireUser } from "@/lib/auth/session";
-import { activeGrants, entitlementsOf, getSubscription, statusGrantsAccess } from "@/lib/billing/access";
-import { availablePlans, planById, planForPrice, PLANS } from "@/lib/billing/plans";
+import { activeGrants, getCircleSubscription, entitlementsOf, getSubscription, statusGrantsAccess } from "@/lib/billing/access";
+import { availablePlans, MAIN_PLANS, planById, planForPrice, priceIdFor } from "@/lib/billing/plans";
 import { Gift } from "lucide-react";
 import { stripe } from "@/lib/billing/stripe";
 import { billingEnabled } from "@/lib/env";
@@ -26,6 +26,8 @@ const NOTICE: Record<string, string> = {
   "locked=commerce": "The dashboard is part of Echelon Dashboard and All-Access.",
   "locked=course": "The course is part of Echelon Course and All-Access.",
   "error=already": "You already have a membership. Use Manage billing to switch plans.",
+  "error=already_circle": "You're already in the Inner Circle.",
+  "locked=circle": "That's part of the Echelon Inner Circle.",
   "error=plan": "That plan isn't available yet.",
   "error=checkout": "We couldn't start checkout. Try again in a moment.",
   "error=portal": "We couldn't open billing. Try again in a moment.",
@@ -61,8 +63,12 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
   const has = statusGrantsAccess(status);
   const ents = entitlementsOf(sub);
   const plan = planForPrice(sub?.priceId);
-  const purchasable = availablePlans();
   const gifts = await activeGrants(user.email);
+  const purchasable = availablePlans().filter((p) => !p.addon);
+  const circle = await getCircleSubscription(user.id);
+  const inCircle = statusGrantsAccess(circle?.status ?? "inactive") || gifts.some((g) => g.plan === "circle");
+  const circlePlan = planById("circle")!;
+  const circleBuyable = enabled && Boolean(priceIdFor("circle"));
   const s = STATUS[status];
   const history = enabled ? await invoices(sub?.stripeCustomerId) : { items: [], error: false };
 
@@ -131,7 +137,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
             </p>
           )}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-3.5">
-            {(enabled ? purchasable : PLANS).map((p) => (
+            {(enabled ? purchasable : MAIN_PLANS).map((p) => (
               <div key={p.id} className={`glass flex flex-col gap-3 p-5 ${p.id === "bundle" ? "border-brand/35" : ""}`}>
                 <div className="flex items-center justify-between">
                   <h2 className="font-display text-lg font-semibold">{p.name}</h2>
@@ -170,6 +176,57 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
           <span className="text-xs text-faint">Secure checkout by Stripe. Cancel anytime.</span>
         </section>
       )}
+
+      <section id="circle" className="glass flex flex-wrap gap-6 border-[#c9a227]/30 p-6">
+        <div className="flex min-w-[260px] flex-1 flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-display text-xl font-semibold">{circlePlan.name}</h2>
+            {inCircle ? (
+              <span className="rounded-full bg-[#c9a227]/15 px-2.5 py-0.5 text-xs font-semibold text-[#e6c766]">Member</span>
+            ) : (
+              <span className="rounded-full bg-[#c9a227]/15 px-2.5 py-0.5 text-xs font-semibold text-[#e6c766]">Add-on · works with any plan</span>
+            )}
+          </div>
+          <p className="font-display text-4xl font-semibold">
+            {circlePlan.price}
+            <span className="text-base font-medium text-muted"> / month</span>
+          </p>
+          {!inCircle && <p className="text-sm text-[#e6c766]">Founding price for the first 50 members, then $25/month. Founding members keep $15.</p>}
+          {circle?.currentPeriodEnd && statusGrantsAccess(circle.status) && (
+            <p className="text-sm text-muted">
+              {circle.cancelAtPeriodEnd ? "Access ends" : "Renews"} on <b className="text-fg">{date(circle.currentPeriodEnd)}</b>
+            </p>
+          )}
+          <ul className="grid gap-1.5 text-sm text-muted sm:grid-cols-2">
+            {circlePlan.features.map((f) => (
+              <li key={f} className="flex items-center gap-2">
+                <CheckCircle2 size={14} className="shrink-0 text-[#e6c766]" aria-hidden="true" /> {f}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex flex-col justify-end gap-2">
+          {inCircle ? (
+            <>
+              <a href="/circle" className="btn btn-primary">Open Inner Circle</a>
+              {circle?.stripeCustomerId && (
+                <form method="post" action="/api/billing/portal">
+                  <button className="btn w-full">Manage billing</button>
+                </form>
+              )}
+            </>
+          ) : circleBuyable ? (
+            <form method="post" action="/api/billing/checkout">
+              <input type="hidden" name="plan" value="circle" />
+              <button className="btn btn-primary">Join the Inner Circle</button>
+            </form>
+          ) : (
+            <button className="btn" disabled>
+              Opening soon
+            </button>
+          )}
+        </div>
+      </section>
 
       <section className="glass flex flex-col gap-3 p-6">
         <h2 className="text-[15px] font-semibold">Billing history</h2>

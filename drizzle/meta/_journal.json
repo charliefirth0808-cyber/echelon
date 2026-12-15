@@ -50,6 +50,13 @@
       "when": 1797359963472,
       "tag": "0006_quick_piledriver",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797360727563,
+      "tag": "0007_burly_midnight",
+      "breakpoints": true
     }
   ]
 }

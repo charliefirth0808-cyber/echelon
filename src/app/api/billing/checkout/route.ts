@@ -23,8 +23,14 @@ export async function POST(req: Request) {
   try {
     const s = stripe();
     let sub = await db.query.subscriptions.findFirst({ where: eq(schema.subscriptions.userId, user.id) });
-    // Already paying: plan changes happen in Manage billing, so nobody ends up with two subscriptions.
-    if (sub && statusGrantsAccess(sub.status)) return NextResponse.redirect(new URL("/subscription?error=already", base), 303);
+    if (plan.addon) {
+      // Inner Circle stacks on any plan; only block a second Inner Circle subscription.
+      const circle = await db.query.circleSubscriptions.findFirst({ where: eq(schema.circleSubscriptions.userId, user.id) });
+      if (circle && statusGrantsAccess(circle.status)) return NextResponse.redirect(new URL("/subscription?error=already_circle", base), 303);
+    } else if (sub && statusGrantsAccess(sub.status)) {
+      // Already paying: plan changes happen in Manage billing, so nobody ends up with two main plans.
+      return NextResponse.redirect(new URL("/subscription?error=already", base), 303);
+    }
 
     let customer = sub?.stripeCustomerId;
     if (!customer) {

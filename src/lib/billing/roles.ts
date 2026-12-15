@@ -3,11 +3,11 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { logActivity } from "@/lib/activity";
 import { setDiscordRole } from "@/lib/discord-role";
-import { activeGrants, entitlementsOf, getSubscription, grantEntitlements } from "./access";
+import { activeGrants, grantEntitlements, userEntitlements } from "./access";
 import { discordRoleFor, type Entitlement } from "./plans";
 
-const ENTS: Entitlement[] = ["commerce", "course"];
-const label = (e: Entitlement) => (e === "course" ? "course" : "dashboard");
+const ENTS: Entitlement[] = ["commerce", "course", "circle"];
+const label = (e: Entitlement) => ({ course: "course", commerce: "dashboard", circle: "Inner Circle" })[e];
 
 // Adds/removes Discord roles for entitlements that changed between `before` and `after`.
 export async function applyRoleChanges(userId: string, before: Set<Entitlement>, after: Set<Entitlement>) {
@@ -24,9 +24,8 @@ export async function applyRoleChanges(userId: string, before: Set<Entitlement>,
 
 // Gives a member every role their current access includes (used after linking Discord).
 export async function grantCurrentRoles(user: { id: string; email: string }) {
-  const [sub, grants] = await Promise.all([getSubscription(user.id), activeGrants(user.email)]);
-  const now = new Set<Entitlement>([...entitlementsOf(sub), ...grantEntitlements(grants)]);
-  await applyRoleChanges(user.id, new Set(), now);
+  const { ents } = await userEntitlements(user);
+  await applyRoleChanges(user.id, new Set(), ents);
 }
 
 // Current entitlements from free grants only, for a user id.

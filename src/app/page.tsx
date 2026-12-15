@@ -239,6 +239,25 @@ export default async function Home() {
               );
             })}
           </div>
+          <div className="mt-4 flex flex-wrap items-center gap-6 rounded-2xl border border-[#c9a227]/35 bg-[#c9a227]/[0.06] p-6">
+            <div className="flex min-w-[260px] flex-[2_1_360px] flex-col gap-2">
+              <span className="text-[13px] font-semibold tracking-wide text-[#e6c766]">ADD-ON · WORKS WITH ANY PLAN</span>
+              <h3 className="font-display text-[24px] font-semibold">Echelon Inner Circle</h3>
+              <p className="text-[15px] text-muted">
+                Weekly product picks and winning ads breakdowns, a monthly live call with store hot seats, priority answers, accountability pods, 25% off services,
+                the member toolkit, giveaways and early access.
+              </p>
+            </div>
+            <div className="flex flex-[1_1_200px] flex-col items-start gap-2">
+              <p className="font-display text-[40px] font-semibold leading-none">
+                $15<span className="font-sans text-[15px] font-medium text-muted"> / month</span>
+              </p>
+              <p className="text-[13px] text-[#e6c766]">Founding price for the first 50 members, then $25.</p>
+              <Link href="/join?plan=circle" className="btn btn-primary min-h-12">
+                Join the Inner Circle
+              </Link>
+            </div>
+          </div>
           <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4">
             <div className="glass flex flex-wrap items-center gap-3.5 px-6 py-5">
               <div className="flex-[1_1_200px]">

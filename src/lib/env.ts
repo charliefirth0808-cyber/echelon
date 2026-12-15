@@ -16,12 +16,14 @@ const schema = z.object({
   DISCORD_GUILD_ID: z.string().optional(),
   DISCORD_ROLE_ID: z.string().optional(), // ECHELON DASHBOARD role
   DISCORD_COURSE_ROLE_ID: z.string().optional(), // COURSE MEMBER role
+  DISCORD_CIRCLE_ROLE_ID: z.string().optional(), // INNER CIRCLE role
   // Stripe
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_PRICE_ID: z.string().optional(), // Echelon Dashboard $10/mo
   STRIPE_PRICE_COURSE: z.string().optional(), // Echelon Course $20/mo
   STRIPE_PRICE_BUNDLE: z.string().optional(), // All-Access bundle
+  STRIPE_PRICE_CIRCLE: z.string().optional(), // Inner Circle add-on
   // Channel where opted-in milestone announcements are posted (#wins-and-milestones)
   DISCORD_WINS_CHANNEL_ID: z.string().default("1581037446307520592"),
   // Shopify app (Dev Dashboard → app → Settings)
@@ -61,7 +63,7 @@ export const discordEnabled = () =>
   Boolean(env().DISCORD_CLIENT_ID && env().DISCORD_CLIENT_SECRET);
 
 export const billingEnabled = () =>
-  Boolean(env().STRIPE_SECRET_KEY && (env().STRIPE_PRICE_ID || env().STRIPE_PRICE_COURSE || env().STRIPE_PRICE_BUNDLE));
+  Boolean(env().STRIPE_SECRET_KEY && (env().STRIPE_PRICE_ID || env().STRIPE_PRICE_COURSE || env().STRIPE_PRICE_BUNDLE || env().STRIPE_PRICE_CIRCLE));
 
 export const discordRoleSyncEnabled = () => Boolean(env().DISCORD_BOT_TOKEN && env().DISCORD_GUILD_ID);
 
