@@ -10,9 +10,8 @@ export async function GET(req: Request) {
   const { APP_URL } = env();
   const url = new URL(req.url);
   const shop = normalizeShop(url.searchParams.get("shop"));
-  if (!shopifyEnabled() || !shop || !verifyQueryHmac(url.searchParams)) {
-    return NextResponse.redirect(new URL("/stores?shopify=bad_request", APP_URL));
-  }
+  if (!shopifyEnabled() || !shop) return NextResponse.redirect(new URL("/stores?shopify=bad_request", APP_URL));
+  if (!verifyQueryHmac(url.searchParams)) return NextResponse.redirect(new URL("/stores?shopify=bad_signature", APP_URL));
   const user = await getCurrentUser();
   if (!user) {
     const back = `/api/integrations/shopify/install?${url.searchParams.toString()}`;

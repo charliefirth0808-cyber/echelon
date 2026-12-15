@@ -13,6 +13,7 @@ const MESSAGES: Record<string, { text: string; ok?: boolean }> = {
   connected: { text: "Store connected. Your orders and products are syncing now: refresh in a minute to see them.", ok: true },
   not_configured: { text: "Shopify connections aren't switched on yet." },
   bad_request: { text: "That request didn't come from Shopify. Start again from this page." },
+  bad_signature: { text: "Shopify's signature didn't match. Check that SHOPIFY_CLIENT_SECRET in Vercel is the app's Client secret, then redeploy." },
   bad_shop: { text: "That doesn't look like a Shopify store address. It ends in .myshopify.com." },
   expired: { text: "That connection attempt expired. Please try again." },
   token_failed: { text: "Shopify didn't hand over access. Please try again." },

@@ -17,7 +17,8 @@ export async function GET(req: Request) {
   const shop = normalizeShop(p.get("shop"));
   const code = p.get("code");
   const state = p.get("state");
-  if (!shop || !code || !state || !verifyQueryHmac(p)) return fail("bad_request");
+  if (!shop || !code || !state) return fail("bad_request");
+  if (!verifyQueryHmac(p)) return fail("bad_signature");
 
   const user = await getCurrentUser();
   if (!user) return NextResponse.redirect(new URL("/login", APP_URL));
