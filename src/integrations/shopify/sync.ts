@@ -359,7 +359,12 @@ export async function syncOneProduct(storeId: string, productGid: string) {
 
 export const WEBHOOK_TOPICS = ["APP_UNINSTALLED", "ORDERS_CREATE", "ORDERS_UPDATED", "PRODUCTS_CREATE", "PRODUCTS_UPDATE", "PRODUCTS_DELETE"] as const;
 
+/**
+ * Subscribes to the webhooks Echelon uses. Order webhooks need Shopify's protected customer data
+ * approval; until the app has it they're skipped, and the daily sync plus Sync now cover orders.
+ */
 export async function registerWebhooks(storeId: string, uri: string) {
+  const skipped: string[] = [];
   for (const topic of WEBHOOK_TOPICS) {
     const res = await shopifyGql<{ webhookSubscriptionCreate: { userErrors: { message: string }[] } }>(
       storeId,
@@ -369,8 +374,14 @@ export async function registerWebhooks(storeId: string, uri: string) {
       { topic, uri },
     );
     const errs = res.webhookSubscriptionCreate.userErrors.filter((e) => !/already been taken|already exists/i.test(e.message));
-    if (errs.length) throw new ShopifyError(`Couldn't subscribe to ${topic}: ${errs[0].message}`);
+    if (!errs.length) continue;
+    if (topic !== "APP_UNINSTALLED" && /protected customer data|not approved/i.test(errs[0].message)) {
+      skipped.push(topic);
+      continue;
+    }
+    throw new ShopifyError(`Couldn't subscribe to ${topic}: ${errs[0].message}`);
   }
+  return { skipped };
 }
 
 export async function shopInfo(storeId: string) {
