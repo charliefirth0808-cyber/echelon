@@ -12,8 +12,13 @@ const KEY = "launched";
 // sign-ups, checkout and the app are closed to everyone except admins.
 export const isLaunched = cache(async () => {
   await connection(); // always read the live switch, never at build time
-  const row = await db.query.siteSettings.findFirst({ where: eq(schema.siteSettings.key, KEY) });
-  return row?.value === "true";
+  try {
+    const row = await db.query.siteSettings.findFirst({ where: eq(schema.siteSettings.key, KEY) });
+    return row?.value === "true";
+  } catch (e) {
+    console.error("launch switch unreadable; showing coming soon", e);
+    return false;
+  }
 });
 
 export async function setLaunched(on: boolean) {

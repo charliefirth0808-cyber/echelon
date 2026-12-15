@@ -1,15 +1,8 @@
 import Link from "next/link";
-import { LayoutDashboard, GraduationCap, Crown, Search } from "lucide-react";
 import { LogoMark } from "@/components/logo";
+import { ProductTabs } from "./product-tabs";
 
 const DISCORD = "https://discord.gg/x8QcDbWVK2";
-
-const COMING = [
-  { icon: LayoutDashboard, title: "Echelon Dashboard", body: "Every store you run, with real profit, in one place." },
-  { icon: GraduationCap, title: "Echelon Course", body: "Step-by-step lessons from first idea to first sale." },
-  { icon: Crown, title: "Inner Circle", body: "Weekly product picks, winning ads and live calls." },
-  { icon: Search, title: "SEO Autopilot", body: "Get found on Google and AI tools, on autopilot." },
-];
 
 export function ComingSoon() {
   return (
@@ -38,15 +31,19 @@ export function ComingSoon() {
           Join the free Discord
         </a>
 
-        <ul className="mt-8 grid w-full grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3 text-left">
-          {COMING.map(({ icon: Icon, title, body }) => (
-            <li key={title} className="glass flex flex-col gap-2 p-5">
-              <Icon size={20} className="text-brand-bright" aria-hidden="true" />
-              <b className="text-[15px]">{title}</b>
-              <span className="text-sm text-muted">{body}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-10 flex w-full flex-col items-center gap-3">
+          <span className="text-[13px] font-semibold tracking-wide text-brand-soft">START HERE · LESSON 1</span>
+          <h2 className="font-display text-[28px] font-semibold tracking-tight sm:text-[36px]">The honest truth about dropshipping</h2>
+          <video src="/home/lesson-01.mp4" poster="/home/lesson-01-thumbnail.jpg" controls playsInline preload="metadata" className="mt-2 aspect-video w-full max-w-[960px] rounded-2xl border border-line bg-black">
+            Your browser can&apos;t play this video.
+          </video>
+        </div>
+
+        <div className="mt-12 flex w-full flex-col items-center gap-5">
+          <span className="text-[13px] font-semibold tracking-wide text-brand-soft">WHAT&apos;S COMING</span>
+          <h2 className="font-display text-[28px] font-semibold tracking-tight sm:text-[36px]">Pick one to watch a 40-second guide</h2>
+          <ProductTabs />
+        </div>
       </section>
 
       <footer className="relative mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-faint">
