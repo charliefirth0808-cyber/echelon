@@ -88,7 +88,8 @@ export async function loadDemoData(userId: string, now = new Date()) {
 
     const customerRows: { id: string; storeId: string }[] = [];
     for (const s of DEMO_STORES) {
-      const count = Math.round(260 * s.share) + 20;
+      // Most shoppers buy once; a loyal core comes back.
+      const count = Math.round(3200 * s.share) + 40;
       const rows = await tx
         .insert(schema.customers)
         .values(
@@ -159,7 +160,7 @@ export async function loadDemoData(userId: string, now = new Date()) {
               feesCents: Math.round(total * s.feePct) + s.feeFixed,
               paymentStatus: cancelled ? "voided" : refunded ? "refunded" : "paid",
               fulfillmentStatus: cancelled ? "cancelled" : ageDays > 2 || rand() < 0.4 ? "fulfilled" : "unfulfilled",
-              customerId: pick(custs).id,
+              customerId: (rand() < 0.35 ? custs[Math.floor(rand() * custs.length * 0.12)] : pick(custs)).id,
             },
             lines,
           });

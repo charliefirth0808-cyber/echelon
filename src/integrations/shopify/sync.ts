@@ -33,6 +33,7 @@ const orderFields = (withCustomer: boolean) => `
   totalTaxSet { shopMoney { amount } }
   totalPriceSet { shopMoney { amount } }
   totalRefundedSet { shopMoney { amount } }
+  transactions(first: 20) { kind status fees { amount { amount } } }
   ${withCustomer ? "customer { id displayName defaultEmailAddress { emailAddress } }" : ""}
   lineItems(first: 100) { nodes {
     title sku quantity
@@ -56,6 +57,7 @@ interface ShopifyOrder {
   totalTaxSet: Money;
   totalPriceSet: Money;
   totalRefundedSet: Money;
+  transactions?: { kind: string; status: string; fees: { amount: { amount: string } }[] }[];
   customer?: { id: string; displayName: string | null; defaultEmailAddress: { emailAddress: string } | null } | null;
   lineItems: {
     nodes: {
@@ -179,6 +181,9 @@ async function upsertOrders(store: StoreRef, items: ShopifyOrder[]) {
     // discounts, so the discount is the gap to the lines' original prices.
     const subtotal = Math.max(originalSubtotal, subtotalAfterDiscounts);
     const discount = subtotal - subtotalAfterDiscounts;
+    // Shopify Payments reports its processing fees per transaction; other gateways don't.
+    const feeList = (o.transactions ?? []).filter((tx) => tx.status === "SUCCESS").flatMap((tx) => tx.fees);
+    const fees = feeList.length ? feeList.reduce((a, f) => a + cents(f.amount.amount), 0) : null;
     await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(schema.orders)
@@ -195,6 +200,7 @@ async function upsertOrders(store: StoreRef, items: ShopifyOrder[]) {
           taxCents: amt(o.totalTaxSet),
           totalCents: amt(o.totalPriceSet),
           refundedCents: amt(o.totalRefundedSet),
+          feesCents: fees,
           paymentStatus: paymentStatus(o),
           fulfillmentStatus: fulfillmentStatus(o),
           customerId: o.customer ? (custMap.get(o.customer.id) ?? null) : null,
@@ -211,6 +217,7 @@ async function upsertOrders(store: StoreRef, items: ShopifyOrder[]) {
             taxCents: sqlExcluded("tax_cents"),
             totalCents: sqlExcluded("total_cents"),
             refundedCents: sqlExcluded("refunded_cents"),
+            feesCents: sqlExcluded("fees_cents"),
             paymentStatus: sqlExcluded("payment_status"),
             fulfillmentStatus: sqlExcluded("fulfillment_status"),
             customerId: sqlRaw("coalesce(excluded.customer_id, orders.customer_id)"),

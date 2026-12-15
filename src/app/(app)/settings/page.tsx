@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/page";
 import { requireUser } from "@/lib/auth/session";
 import { discordEnabled } from "@/lib/env";
+import { getSettings } from "@/lib/notify";
 import { unlinkDiscord } from "./actions";
 import { DeleteAccountForm, ProfileForm } from "./forms";
 
@@ -16,9 +17,10 @@ const DISCORD_MSG: Record<string, string> = {
   not_configured: "Discord isn't set up on this server yet (missing DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET).",
 };
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ discord?: string }> }) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ discord?: string; notifications?: string }> }) {
   const user = await requireUser();
-  const { discord } = await searchParams;
+  const { discord, notifications } = await searchParams;
+  const ns = await getSettings(user.id);
   const msg = discord ? DISCORD_MSG[discord] : undefined;
   const canLink = discordEnabled();
 
@@ -62,6 +64,53 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <span className="text-xs text-faint">Available once the Discord application keys are added to the server.</span>
           </div>
         )}
+      </section>
+
+      <section id="notifications" className="glass flex flex-col gap-4 p-6">
+        <div>
+          <h2 className="text-[15px] font-semibold">Discord alerts &amp; reports</h2>
+          <p className="mt-1 text-sm text-muted">
+            The Echelon bot sends these as Discord DMs, from your real stores only.{" "}
+            {user.discordId ? "Keep DMs from server members switched on for the Echelon server." : "Link your Discord account above to receive them."}
+          </p>
+        </div>
+        {notifications === "saved" && <p role="status" className="text-sm text-brand-soft">Saved.</p>}
+        <form action="/api/settings/notifications" method="post" className="flex flex-col gap-3 text-sm">
+          {(
+            [
+              ["lowStock", "Low and out of stock", "When a product that's selling is about to run out."],
+              ["refundSpike", "Refund spikes", "When refunds jump compared with your usual rate."],
+              ["storeIssues", "Store problems", "When a store disconnects or stops syncing."],
+              ["salesDrop", "Best seller slowing down", "When your top product's sales fall by half."],
+              ["weeklyReport", "Weekly report", "Every Monday: last week's revenue, orders, profit and top product."],
+            ] as const
+          ).map(([name, title, body]) => (
+            <label key={name} className="flex items-start gap-3">
+              <input type="checkbox" name={name} defaultChecked={ns[name]} className="mt-0.5 size-4 accent-[var(--color-brand)]" />
+              <span>
+                <span className="font-medium">{title}</span>
+                <span className="block text-muted">{body}</span>
+              </span>
+            </label>
+          ))}
+          <div className="mt-2 border-t border-line pt-4">
+            <label className="flex items-start gap-3">
+              <input type="checkbox" name="milestones" defaultChecked={ns.milestones} className="mt-0.5 size-4 accent-[var(--color-brand)]" />
+              <span>
+                <span className="font-medium">Milestone roles</span>
+                <span className="block text-muted">Earn server roles like First Sale, 100 Orders and $1K Month, checked against your real sales. Off unless you turn it on, since roles show your sales level.</span>
+              </span>
+            </label>
+            <label className="ml-7 mt-3 flex items-start gap-3">
+              <input type="checkbox" name="milestonesPublic" defaultChecked={ns.milestonesPublic} className="mt-0.5 size-4 accent-[var(--color-brand)]" />
+              <span>
+                <span className="font-medium">Announce them in #wins-and-milestones</span>
+                <span className="block text-muted">Posts a short congrats with your milestone, never your exact numbers.</span>
+              </span>
+            </label>
+          </div>
+          <button className="btn btn-primary self-start">Save</button>
+        </form>
       </section>
 
       <section className="glass flex flex-col gap-4 border-danger/25 p-6">

@@ -341,3 +341,46 @@ export const expenses = pgTable(
   },
   (t) => [index("expenses_user_idx").on(t.userId, t.spentOn)],
 );
+
+// What each member wants Echelon's Discord bot to send them.
+export const notificationSettings = pgTable("notification_settings", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  lowStock: boolean("low_stock").notNull().default(true),
+  refundSpike: boolean("refund_spike").notNull().default(true),
+  storeIssues: boolean("store_issues").notNull().default(true),
+  salesDrop: boolean("sales_drop").notNull().default(true),
+  weeklyReport: boolean("weekly_report").notNull().default(true),
+  // Milestone roles are opt-in: they reveal sales levels to the server.
+  milestones: boolean("milestones").notNull().default(false),
+  milestonesPublic: boolean("milestones_public").notNull().default(false),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+// Remembers alerts already sent so the same one isn't repeated.
+export const alertsSent = pgTable(
+  "alerts_sent",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    sentAt: ts("sent_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("alerts_sent_user_key").on(t.userId, t.key)],
+);
+
+export const milestonesAwarded = pgTable(
+  "milestones_awarded",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    milestone: text("milestone").notNull(),
+    awardedAt: ts("awarded_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("milestones_user_ms").on(t.userId, t.milestone)],
+);

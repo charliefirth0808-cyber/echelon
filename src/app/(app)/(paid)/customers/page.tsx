@@ -6,6 +6,7 @@ import { EmptyState, PageHeader } from "@/components/page";
 import { ListFilters, Pager } from "@/components/list/filters";
 import { platformById } from "@/integrations/registry";
 import { requireUser } from "@/lib/auth/session";
+import { customerInsights } from "@/lib/customer-insights";
 import { money, pageNum, PAGE_SIZE, shortDate, storeScope } from "@/lib/lists";
 
 export const metadata = { title: "Customers" };
@@ -45,6 +46,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   let rows: Record<string, unknown>[] = [];
   let total = 0;
   let repeat = 0;
+  let buyers = 0;
   if (ids.length) {
     const conds: SQL[] = [sql`c.user_id = ${user.id}`, sql`c.store_id in ${ids}`];
     if (q) {
@@ -63,12 +65,14 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     const [list, agg] = await Promise.all([
       db.execute(sql`select c.id, c.name, c.email, c.store_id, s.orders, s.spent, s.first_order, s.last_order ${base}
         order by ${ORDER[sort]} limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}`),
-      db.execute(sql`select count(*) as n, count(*) filter (where s.orders > 1) as repeat ${base}`),
+      db.execute(sql`select count(*) as n, count(*) filter (where s.orders > 1) as repeat, count(*) filter (where s.orders > 0) as buyers ${base}`),
     ]);
     rows = list.rows;
     total = Number(agg.rows[0].n);
     repeat = Number(agg.rows[0].repeat);
+    buyers = Number(agg.rows[0].buyers);
   }
+  const ins = page === 1 && !q ? await customerInsights(user.id, ids) : null;
   const params = { q: q || undefined, store: sp.store, sort };
   const store = (id: string) => stores.find((s) => s.id === id);
 
@@ -76,7 +80,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader
         title="Customers"
-        subtitle={`${total.toLocaleString("en-US")} customers${total ? ` · ${Math.round((repeat / total) * 100)}% have ordered more than once` : ""}`}
+        subtitle={`${total.toLocaleString("en-US")} customers${buyers ? ` · ${Math.round((repeat / buyers) * 100)}% have ordered more than once` : ""}`}
       />
       <ListFilters
         action="/customers"
@@ -86,6 +90,45 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         stores={stores}
         selects={[{ name: "sort", label: "Sort by", value: sort, options: SORTS }]}
       />
+      {ins && ins.customers > 0 && (
+        <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { k: "Average lifetime value", v: money(ins.ltv), n: "revenue per customer, after refunds" },
+              { k: "Repeat customers", v: `${Math.round(ins.repeatRate * 100)}%`, n: "ordered more than once" },
+              { k: "Revenue from repeat customers", v: `${Math.round(ins.repeatRevenueShare * 100)}%`, n: "of all customer revenue" },
+              {
+                k: "Time to second order",
+                v: ins.medianDaysToSecond === null ? "—" : `${Math.max(1, Math.round(ins.medianDaysToSecond))} days`,
+                n: "typical gap, for customers who came back",
+              },
+            ].map((c) => (
+              <div key={c.k} className="glass p-4">
+                <p className="text-xs text-muted">{c.k}</p>
+                <p className="mt-1 font-display text-2xl font-semibold tabular-nums">{c.v}</p>
+                <p className="mt-1 text-xs text-faint">{c.n}</p>
+              </div>
+            ))}
+          </div>
+          <section className="glass p-4 text-sm">
+            <h2 className="font-display text-base font-semibold">Products that bring customers back</h2>
+            <p className="mb-3 text-xs text-faint">Share of people whose first order included it who ordered again</p>
+            {ins.bringBack.length === 0 ? (
+              <p className="text-muted">Needs at least 5 first-time buyers of a product.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {ins.bringBack.map((b) => (
+                  <li key={b.title} className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1 truncate">{b.title}</span>
+                    <span className="text-xs text-faint">{b.buyers} buyers</span>
+                    <span className="w-12 text-right font-semibold tabular-nums text-brand-soft">{Math.round(b.rate * 100)}%</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
       {rows.length === 0 ? (
         <p className="glass px-5 py-4 text-sm text-muted">No customers match these filters.</p>
       ) : (

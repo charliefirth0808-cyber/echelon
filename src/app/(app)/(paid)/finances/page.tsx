@@ -96,7 +96,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
             value={f.fees}
             src="synced"
             minus
-            note={f.ordersWithoutFees ? `${f.ordersWithoutFees} orders didn't report fees (Shopify doesn't share payment fees yet)` : undefined}
+            note={f.ordersWithoutFees ? `${f.ordersWithoutFees} orders didn't report fees (only Shopify Payments and eBay report them)` : undefined}
           />
           <Line
             label="Product costs"

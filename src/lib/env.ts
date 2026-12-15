@@ -22,6 +22,8 @@ const schema = z.object({
   STRIPE_PRICE_ID: z.string().optional(), // Echelon Dashboard $10/mo
   STRIPE_PRICE_COURSE: z.string().optional(), // Echelon Course $20/mo
   STRIPE_PRICE_BUNDLE: z.string().optional(), // All-Access bundle
+  // Channel where opted-in milestone announcements are posted (#wins-and-milestones)
+  DISCORD_WINS_CHANNEL_ID: z.string().default("1581037446307520592"),
   // Shopify app (Dev Dashboard → app → Settings)
   SHOPIFY_CLIENT_ID: z.string().optional(),
   SHOPIFY_CLIENT_SECRET: z.string().optional(),
