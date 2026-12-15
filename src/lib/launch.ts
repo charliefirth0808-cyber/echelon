@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { connection } from "next/server";
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -10,6 +11,7 @@ const KEY = "launched";
 // Until an admin presses "Release Echelon", the public site shows the coming-soon page and
 // sign-ups, checkout and the app are closed to everyone except admins.
 export const isLaunched = cache(async () => {
+  await connection(); // always read the live switch, never at build time
   const row = await db.query.siteSettings.findFirst({ where: eq(schema.siteSettings.key, KEY) });
   return row?.value === "true";
 });

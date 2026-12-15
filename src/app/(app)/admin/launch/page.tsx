@@ -29,7 +29,7 @@ export default async function LaunchPage({ searchParams }: { searchParams: Promi
         {live ? (
           <>
             <p className="max-w-[60ch] text-sm text-muted">
-              Released{since ? ` on ${since.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : ""}. Turning coming-soon back on hides the website, closes sign-ups and checkout, and sends members who aren't admins back to the coming-soon page. Existing subscriptions keep billing.
+              Released{since ? ` on ${since.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : ""}. Turning coming-soon back on hides the website, closes sign-ups and checkout, and sends members who aren&apos;t admins back to the coming-soon page. Existing subscriptions keep billing.
             </p>
             <form action={setLaunch}>
               <input type="hidden" name="on" value="false" />
