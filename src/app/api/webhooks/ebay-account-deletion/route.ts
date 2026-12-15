@@ -38,9 +38,11 @@ const ENDPOINT_PATH = "/api/webhooks/ebay-account-deletion";
 // eBay checks the endpoint with a challenge: sha256(challengeCode + verificationToken + endpointUrl).
 export async function GET(req: Request) {
   const code = new URL(req.url).searchParams.get("challenge_code");
-  const token = env().EBAY_VERIFICATION_TOKEN;
+  const token = env().EBAY_VERIFICATION_TOKEN?.trim();
   if (!code || !token) return new NextResponse("Not configured", { status: 400 });
-  const endpoint = `${env().APP_URL}${ENDPOINT_PATH}`;
+  // Hash the exact address eBay called, so it matches what was typed into eBay.
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? new URL(env().APP_URL).host;
+  const endpoint = `https://${host}${ENDPOINT_PATH}`;
   const challengeResponse = createHash("sha256").update(code).update(token).update(endpoint).digest("hex");
   return NextResponse.json({ challengeResponse });
 }
