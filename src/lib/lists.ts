@@ -47,3 +47,15 @@ export const STATUS_TONE: Record<string, string> = {
 };
 
 export const label = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+export const FIN_RANGES = [
+  { value: "7d", label: "Last 7 days" },
+  { value: "30d", label: "Last 30 days" },
+  { value: "90d", label: "Last 90 days" },
+  { value: "this_month", label: "This month" },
+  { value: "last_month", label: "Last month" },
+];
+export function finRange(key: string | undefined, tz: string) {
+  const k = (FIN_RANGES.some((r) => r.value === key) ? key : "30d") as RangeKey;
+  return resolveRange(k, tz, new Date());
+}

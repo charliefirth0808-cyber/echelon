@@ -36,6 +36,13 @@
       "when": 1797283579630,
       "tag": "0004_access_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797348216111,
+      "tag": "0005_fast_blob",
+      "breakpoints": true
     }
   ]
 }

@@ -79,7 +79,7 @@ export interface Totals {
 
 const EMPTY: Totals = { revenue: 0, orders: 0, refunds: 0, fees: 0, cogs: 0, profit: 0, customers: 0, aov: 0, costCoverage: 1 };
 
-async function totals(userId: string, storeIds: string[], from: Date, to: Date): Promise<Totals> {
+export async function totals(userId: string, storeIds: string[], from: Date, to: Date): Promise<Totals> {
   if (storeIds.length === 0) return EMPTY;
   const { rows } = await db.execute(sql`
     with o as (${scopedOrders(userId, storeIds, from, to)})
@@ -129,7 +129,7 @@ async function seriesRaw(userId: string, storeIds: string[], from: Date, to: Dat
   return out;
 }
 
-async function series(userId: string, storeIds: string[], range: DateRange, g: Granularity, tz: string): Promise<SeriesPoint[]> {
+export async function series(userId: string, storeIds: string[], range: DateRange, g: Granularity, tz: string): Promise<SeriesPoint[]> {
   const [cur, prev] = await Promise.all([
     seriesRaw(userId, storeIds, range.start, range.end, g, tz),
     seriesRaw(userId, storeIds, range.prevStart, range.prevEnd, g, tz),
@@ -154,7 +154,7 @@ async function series(userId: string, storeIds: string[], range: DateRange, g: G
   });
 }
 
-async function byStore(userId: string, storeIds: string[], range: DateRange) {
+export async function byStore(userId: string, storeIds: string[], range: DateRange) {
   if (storeIds.length === 0) return [];
   const { rows } = await db.execute(sql`
     with o as (${scopedOrders(userId, storeIds, range.start, range.end)})

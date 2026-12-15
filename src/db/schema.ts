@@ -305,3 +305,39 @@ export const activityEvents = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type Store = typeof stores.$inferSelect;
+
+export const expenseCategory = pgEnum("expense_category", [
+  "ad_spend",
+  "apps_software",
+  "shipping_supplies",
+  "samples",
+  "contractors",
+  "transaction_fees",
+  "other",
+]);
+export const expenseRepeat = pgEnum("expense_repeat", ["none", "monthly"]);
+
+// Money the member spends that platforms don't report (ads, apps, supplies…). Entered by hand.
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Null = shared across all stores.
+    storeId: uuid("store_id").references(() => stores.id, { onDelete: "cascade" }),
+    category: expenseCategory("category").notNull(),
+    // Where it went, e.g. "Meta Ads", "TikTok Ads", "Shopify apps".
+    vendor: text("vendor"),
+    note: text("note"),
+    amountCents: integer("amount_cents").notNull(),
+    // Calendar date in the member's time zone, YYYY-MM-DD. For monthly expenses, the first month.
+    spentOn: text("spent_on").notNull(),
+    repeat: expenseRepeat("repeat").notNull().default("none"),
+    // Last month a monthly expense applies (YYYY-MM-DD), or null for ongoing.
+    endsOn: text("ends_on"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("expenses_user_idx").on(t.userId, t.spentOn)],
+);
