@@ -50,6 +50,9 @@ export async function GET(req: Request) {
 // When an eBay member closes their account, delete everything Echelon holds for it.
 export async function POST(req: Request) {
   const raw = await req.text();
+  // Until the eBay keys are set, signatures can't be checked; no eBay accounts can be connected
+  // yet either, so acknowledge without acting.
+  if (!ebayEnabled()) return new NextResponse(null, { status: 204 });
   if (!(await signatureValid(raw, req.headers.get("x-ebay-signature")))) return new NextResponse("Bad signature", { status: 412 });
   let body: { notification?: { data?: { username?: string; userId?: string } } } = {};
   try {
