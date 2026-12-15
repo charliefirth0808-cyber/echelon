@@ -258,6 +258,28 @@ export default async function Home() {
               </Link>
             </div>
           </div>
+          <div id="seo" className="relative mt-4 flex flex-wrap items-center gap-6 rounded-2xl border-2 border-brand-bright/60 bg-brand/10 p-6 shadow-[0_0_40px_-12px] shadow-brand-bright/50">
+            <span className="absolute -top-3 left-6 rounded-full bg-brand-bright px-3 py-1 text-xs font-bold tracking-wide text-[#06130e]">COMING SOON</span>
+            <div className="flex min-w-[260px] flex-[2_1_360px] flex-col gap-2">
+              <span className="text-[13px] font-semibold tracking-wide text-brand-soft">ADD-ON · WORKS WITH ANY PLAN</span>
+              <h3 className="font-display text-[24px] font-semibold">Echelon SEO Autopilot</h3>
+              <p className="text-[15px] text-muted">Get found on Google and AI tools like ChatGPT, without doing the work yourself.</p>
+              <ul className="flex flex-col gap-1.5 text-[15px] text-[#C9CED6]">
+                <Tick>A new blog post for your store every day. You approve it first.</Tick>
+                <Tick>Better product titles, descriptions and image text in one click</Tick>
+                <Tick>A weekly check of whether ChatGPT and other AI tools recommend your store</Tick>
+              </ul>
+            </div>
+            <div className="flex flex-[1_1_200px] flex-col items-start gap-2">
+              <p className="font-display text-[40px] font-semibold leading-none">
+                $20<span className="font-sans text-[15px] font-medium text-muted"> / month</span>
+              </p>
+              <p className="text-[13px] text-brand-soft">Launching soon. Get notified in Discord.</p>
+              <a href={DISCORD} className="btn btn-primary min-h-12">
+                Get notified
+              </a>
+            </div>
+          </div>
           <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4">
             <div className="glass flex flex-wrap items-center gap-3.5 px-6 py-5">
               <div className="flex-[1_1_200px]">
