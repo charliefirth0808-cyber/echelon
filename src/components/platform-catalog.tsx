@@ -1,5 +1,5 @@
 import { PLATFORMS } from "@/integrations/registry";
-import { shopifyEnabled } from "@/lib/env";
+import { ebayEnabled, shopifyEnabled } from "@/lib/env";
 
 const BADGE = {
   live: { label: "Available", cls: "text-brand-soft bg-brand/14" },
@@ -32,12 +32,21 @@ export function ShopifyConnectForm({ shop = "", label = "Connect Shopify" }: { s
   );
 }
 
+export function EbayConnectForm({ label = "Connect eBay" }: { label?: string }) {
+  return (
+    <form action="/api/integrations/ebay/start" method="post">
+      <button className="btn btn-primary w-full">{label}</button>
+    </form>
+  );
+}
+
 export function PlatformCatalog() {
   const shopifyLive = shopifyEnabled();
+  const ebayLive = ebayEnabled();
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3.5">
       {PLATFORMS.map((p) => {
-        const live = p.id === "shopify" && shopifyLive;
+        const live = (p.id === "shopify" && shopifyLive) || (p.id === "ebay" && ebayLive);
         const b = BADGE[live ? "live" : p.availability];
         return (
           <div key={p.id} className="glass glass-hover flex flex-col gap-3.5 p-[18px]">
@@ -49,7 +58,9 @@ export function PlatformCatalog() {
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${b.cls}`}>{b.label}</span>
             </div>
             <p className="text-[13px] leading-relaxed text-muted">{p.blurb}</p>
-            {live ? (
+            {live && p.id === "ebay" ? (
+              <EbayConnectForm />
+            ) : live ? (
               <ShopifyConnectForm />
             ) : (
               <button className="btn" disabled>

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { after, NextResponse } from "next/server";
 import { db, schema } from "@/db";
-import { syncShopifyStore } from "@/integrations/shopify/sync";
+import { SYNCABLE, syncStore } from "@/integrations/sync-store";
 import { getCurrentUser } from "@/lib/auth/session";
 import { rateLimit } from "@/lib/auth/rate-limit";
 import { isSameOrigin } from "@/lib/same-origin";
@@ -17,8 +17,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     .select({ id: schema.stores.id, platform: schema.stores.platform, status: schema.stores.status })
     .from(schema.stores)
     .where(and(eq(schema.stores.id, id), eq(schema.stores.userId, user.id)));
-  if (store?.platform === "shopify" && rateLimit(`sync:${id}`, 6, 60 * 60 * 1000).ok) {
-    after(() => syncShopifyStore(id));
+  if (store && (SYNCABLE as readonly string[]).includes(store.platform) && rateLimit(`sync:${id}`, 6, 60 * 60 * 1000).ok) {
+    after(() => syncStore(id));
   }
   return NextResponse.redirect(new URL("/stores?sync=started", req.url), 303);
 }

@@ -71,3 +71,5 @@ export const isAdminEmail = (email: string) =>
     .includes(email.toLowerCase());
 
 export const shopifyEnabled = () => Boolean(env().SHOPIFY_CLIENT_ID && env().SHOPIFY_CLIENT_SECRET);
+
+export const ebayEnabled = () => Boolean(env().EBAY_CLIENT_ID && env().EBAY_CLIENT_SECRET && env().EBAY_RUNAME);
