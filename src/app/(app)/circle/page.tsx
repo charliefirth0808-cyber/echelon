@@ -25,7 +25,8 @@ const PERKS = [
 export default async function CirclePage() {
   const user = await requireUser();
   const member = await hasEntitlement(user, "circle");
-  const discord = `https://discord.com/channels/${env().DISCORD_GUILD_ID ?? ""}`;
+  // #ic-announcements in the ECHELON server.
+  const discord = `https://discord.com/channels/${env().DISCORD_GUILD_ID ?? ""}/1582473406484455679`;
 
   return (
     <>
