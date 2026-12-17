@@ -7,6 +7,9 @@ import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth/session";
 import { requirePaidAccess } from "@/lib/billing/access";
 import { AD_FORMATS, buildScript } from "@/lib/insights/ad-templates";
+import { normalizeHost } from "@/lib/competitors/fetch";
+import { refreshOwnProfiles } from "@/lib/competitors/own";
+import { scanCompetitor, storefrontHost } from "@/lib/competitors/store";
 
 const str = (v: FormDataEntryValue | null, max: number) => {
   const s = String(v ?? "").trim().slice(0, max);
@@ -33,7 +36,31 @@ export async function addCompetitor(form: FormData) {
   const user = await auth();
   const name = str(form.get("name"), 80);
   if (!name) return;
-  await db.insert(schema.competitors).values({ userId: user.id, name, url: url(form.get("url")) });
+  const link = url(form.get("url"));
+  const [c] = await db.insert(schema.competitors).values({ userId: user.id, name, url: link }).returning();
+  if (storefrontHost(c)) {
+    await Promise.all([scanCompetitor(c), refreshOwnProfiles(user.id)]);
+    redirect(`/competitors/${c.id}`);
+  }
+  revalidatePath("/competitors");
+}
+
+const lastScan = new Map<string, number>();
+
+export async function rescanCompetitor(form: FormData) {
+  const user = await auth();
+  const id = String(form.get("id"));
+  const [c] = await db.select().from(schema.competitors).where(and(eq(schema.competitors.id, id), eq(schema.competitors.userId, user.id)));
+  if (!c) return;
+  // A rescan reads several pages of someone else's site: at most once every 2 minutes per competitor.
+  const last = Math.max(lastScan.get(id) ?? 0, c.lastScannedAt?.getTime() ?? 0);
+  if (Date.now() - last < 120_000) redirect(`/competitors/${id}?error=wait`);
+  lastScan.set(id, Date.now());
+  const newHost = form.get("url") ? normalizeHost(String(form.get("url"))) : null;
+  const target = newHost ? { ...c, domain: newHost, url: `https://${newHost}`, isShopify: null, lastScannedAt: null } : c;
+  if (newHost) await db.update(schema.competitors).set({ domain: newHost, url: `https://${newHost}` }).where(eq(schema.competitors.id, id));
+  await Promise.all([scanCompetitor(target), refreshOwnProfiles(user.id, true)]);
+  revalidatePath(`/competitors/${id}`);
   revalidatePath("/competitors");
 }
 
@@ -41,6 +68,7 @@ export async function deleteCompetitor(form: FormData) {
   const user = await auth();
   await db.delete(schema.competitors).where(and(eq(schema.competitors.id, String(form.get("id"))), eq(schema.competitors.userId, user.id)));
   revalidatePath("/competitors");
+  if (form.get("back")) redirect("/competitors");
 }
 
 export async function addAd(form: FormData) {

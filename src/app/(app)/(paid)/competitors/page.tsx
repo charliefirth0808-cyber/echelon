@@ -6,9 +6,12 @@ import { requireUser } from "@/lib/auth/session";
 import { AD_FORMATS, formatLabel } from "@/lib/insights/ad-templates";
 import { formatYMD, localYMD } from "@/lib/dates";
 import { addAd, addCompetitor, deleteCompetitor, deleteScript, makeScript, toggleAd } from "./actions";
+import { ScanButton } from "./scan-button";
 import { ScriptView } from "./script-view";
+import Link from "next/link";
 
 export const metadata = { title: "Competitor Watch" };
+export const maxDuration = 60;
 
 const daysSince = (ymd: string) => Math.max(0, Math.floor((Date.now() - Date.parse(`${ymd}T12:00:00Z`)) / 86400_000));
 function signal(days: number, running: boolean) {
@@ -37,7 +40,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader title="Competitor Watch" subtitle="Track competitors' ads, spot the long-running winners, and turn their format into a script for your own product." />
+      <PageHeader title="Competitor Watch" subtitle="Paste a competitor's store to see what they have against you and how to beat them. Track their ads and turn the winners into scripts for your products." />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="glass flex flex-col gap-1 p-4"><span className="text-xs text-muted">Competitors</span><span className="font-display text-3xl font-semibold">{comps.length}</span></div>
@@ -56,29 +59,39 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
         <section className="glass flex flex-col gap-4 p-5">
           <h2 className="font-display text-lg font-semibold">1 · Add a competitor</h2>
+          <p className="-mt-2 text-sm text-muted">Paste their store link and Echelon reads their products, prices, best sellers, shipping, reviews and apps, then compares them with yours.</p>
           <form action={addCompetitor} className="flex flex-col gap-2.5">
             <label className="flex flex-col gap-1 text-xs text-muted">
               Name
               <input name="name" required maxLength={80} placeholder="e.g. CumfyRide" className="input min-h-10" />
             </label>
             <label className="flex flex-col gap-1 text-xs text-muted">
-              Website or Ad Library page (optional)
-              <input name="url" placeholder="https://www.facebook.com/ads/library/?…" className="input min-h-10" />
+              Their store link
+              <input name="url" placeholder="their-store.com" className="input min-h-10" />
             </label>
-            <button className="btn self-start">Add competitor</button>
+            <div className="self-start"><ScanButton label="Add & analyze" /></div>
           </form>
           {comps.length > 0 && (
             <ul className="flex flex-col gap-1.5 text-sm">
               {comps.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-2 border-b border-white/6 py-1.5 last:border-0">
-                  <span className="flex items-center gap-2">
-                    {c.name}
+                  <span className="flex min-w-0 flex-wrap items-center gap-2">
+                    <Link href={`/competitors/${c.id}`} className="font-semibold hover:underline">
+                      {c.name}
+                    </Link>
                     {c.url && (
                       <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-faint hover:text-fg" aria-label={`Open ${c.name}`}>
                         <ExternalLink size={14} />
                       </a>
                     )}
                     <span className="text-xs text-faint">{ads.filter((a) => a.competitorId === c.id).length} ads</span>
+                    {c.isShopify && c.lastScannedAt && !c.scanError ? (
+                      <Link href={`/competitors/${c.id}`} className="badge bg-brand/14 text-brand-soft">See analysis</Link>
+                    ) : c.scanError ? (
+                      <Link href={`/competitors/${c.id}`} className="badge bg-warn/12 text-warn">Couldn&apos;t analyze</Link>
+                    ) : (
+                      <Link href={`/competitors/${c.id}`} className="badge bg-white/8 text-muted">Add store link</Link>
+                    )}
                   </span>
                   <form action={deleteCompetitor}>
                     <input type="hidden" name="id" value={c.id} />
@@ -89,7 +102,7 @@ export default async function CompetitorsPage({ searchParams }: { searchParams: 
             </ul>
           )}
           <div className="rounded-xl bg-white/4 p-3 text-xs text-muted">
-            <b className="text-fg">How to find their ads:</b> open the Meta Ad Library, search the brand, and look at &quot;Started running on&quot;. Ads still running after 30+ days are usually making money.
+            <b className="text-fg">Then track their ads:</b> open the Meta Ad Library, search the brand, and look at &quot;Started running on&quot;. Ads still running after 30+ days are usually making money.
           </div>
         </section>
 

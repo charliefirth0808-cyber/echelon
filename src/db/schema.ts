@@ -2,6 +2,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -9,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { StoreProfile } from "../lib/competitors/types";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -462,10 +464,75 @@ export const competitors = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     url: text("url"), // website or Ad Library page
+    // Store analysis (Shopify storefronts only): host we scan, store-level facts, last scan result.
+    domain: text("domain"),
+    isShopify: boolean("is_shopify"),
+    profile: jsonb("profile").$type<StoreProfile>(),
+    lastScannedAt: ts("last_scanned_at"),
+    scanError: text("scan_error"),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [index("competitors_user_idx").on(t.userId)],
 );
+
+// Products seen on a competitor's public storefront. Rows are kept after they disappear (removedAt) so changes can be shown.
+export const competitorProducts = pgTable(
+  "competitor_products",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    competitorId: uuid("competitor_id")
+      .notNull()
+      .references(() => competitors.id, { onDelete: "cascade" }),
+    externalId: text("external_id").notNull(),
+    handle: text("handle").notNull(),
+    title: text("title").notNull(),
+    productType: text("product_type"),
+    priceCents: integer("price_cents").notNull(),
+    compareAtCents: integer("compare_at_cents"),
+    available: boolean("available").notNull().default(true),
+    imageUrl: text("image_url"),
+    publishedAt: ts("published_at"),
+    bestsellerRank: integer("bestseller_rank"),
+    firstSeenAt: ts("first_seen_at").notNull().defaultNow(),
+    lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
+    removedAt: ts("removed_at"),
+  },
+  (t) => [uniqueIndex("competitor_products_ext_idx").on(t.competitorId, t.externalId), index("competitor_products_user_idx").on(t.userId)],
+);
+
+export const competitorChanges = pgTable(
+  "competitor_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    competitorId: uuid("competitor_id")
+      .notNull()
+      .references(() => competitors.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // new | removed | price_up | price_down
+    title: text("title").notNull(),
+    detail: text("detail"),
+    at: ts("at").notNull().defaultNow(),
+  },
+  (t) => [index("competitor_changes_comp_idx").on(t.competitorId, t.at)],
+);
+
+// The member's own storefront, scanned the same way so store-level facts can be compared.
+export const storeProfiles = pgTable("store_profiles", {
+  storeId: uuid("store_id")
+    .primaryKey()
+    .references(() => stores.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  profile: jsonb("profile").$type<StoreProfile>(),
+  scanError: text("scan_error"),
+  scannedAt: ts("scanned_at").notNull().defaultNow(),
+});
 
 export const competitorAds = pgTable(
   "competitor_ads",
