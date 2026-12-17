@@ -3,7 +3,7 @@ import { db, schema } from "@/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isSameOrigin } from "@/lib/same-origin";
 
-const FIELDS = ["lowStock", "refundSpike", "storeIssues", "salesDrop", "weeklyReport", "milestones", "milestonesPublic"] as const;
+const FIELDS = ["lowStock", "refundSpike", "storeIssues", "salesDrop", "weeklyReport", "milestones", "milestonesPublic", "dailyBrief", "goalsPublic"] as const;
 
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return new NextResponse("Forbidden", { status: 403 });

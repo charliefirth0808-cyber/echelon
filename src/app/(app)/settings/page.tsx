@@ -83,6 +83,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               ["storeIssues", "Store problems", "When a store disconnects or stops syncing."],
               ["salesDrop", "Best seller slowing down", "When your top product's sales fall by half."],
               ["weeklyReport", "Weekly report", "Every Monday: last week's revenue, orders, profit and top product."],
+              ["dailyBrief", "Daily brief", "Every morning: yesterday's numbers and the 3 things worth doing today."],
+              ["goalsPublic", "Share goal wins", "Post in #wins-and-milestones when you hit a monthly goal. Shows the goal, not your full numbers."],
             ] as const
           ).map(([name, title, body]) => (
             <label key={name} className="flex items-start gap-3">

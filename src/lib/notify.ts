@@ -9,7 +9,7 @@ import { env } from "@/lib/env";
 import { financeSummary } from "@/lib/finance";
 
 type Settings = typeof schema.notificationSettings.$inferSelect;
-export const DEFAULT_SETTINGS = { lowStock: true, refundSpike: true, storeIssues: true, salesDrop: true, weeklyReport: true, milestones: false, milestonesPublic: false };
+export const DEFAULT_SETTINGS = { lowStock: true, refundSpike: true, storeIssues: true, salesDrop: true, weeklyReport: true, milestones: false, milestonesPublic: false, dailyBrief: false, goalsPublic: false };
 const APP = () => env().APP_URL;
 
 export async function getSettings(userId: string): Promise<Omit<Settings, "userId" | "updatedAt">> {

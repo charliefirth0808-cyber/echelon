@@ -16,7 +16,7 @@ import {
   ShoppingBag,
   TrendingUp,
   Users,
-  type LucideIcon, Crown, Rocket } from "lucide-react";
+  type LucideIcon, Crown, Rocket, Sun, Gauge, PackageSearch, Target, Radar } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -31,6 +31,16 @@ export const NAV: { label: string; items: NavItem[] }[] = [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { href: "/course", label: "Course", icon: GraduationCap },
       { href: "/circle", label: "Inner Circle", icon: Crown },
+    ],
+  },
+  {
+    label: "Insights",
+    items: [
+      { href: "/brief", label: "Daily Brief", icon: Sun },
+      { href: "/scorecard", label: "Product Scorecard", icon: Gauge },
+      { href: "/restock", label: "Restock & Cash", icon: PackageSearch },
+      { href: "/goals", label: "Goals & Wins", icon: Target },
+      { href: "/competitors", label: "Competitor Watch", icon: Radar },
     ],
   },
   {

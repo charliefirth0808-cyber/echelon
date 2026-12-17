@@ -5,10 +5,12 @@ import { hasEntitlement } from "@/lib/billing/access";
 import { sendDM } from "@/lib/discord-bot";
 import { billingEnabled, env } from "@/lib/env";
 import { awardMilestones, getSettings, sendAlerts, weeklyReport } from "@/lib/notify";
+import { briefEmbed, buildBrief } from "@/lib/insights/brief";
+import { checkGoals } from "@/lib/insights/goals";
 
 export const maxDuration = 300;
 
-// Daily: Discord alerts and milestone roles. Mondays: the weekly report too.
+// Daily: Discord alerts, milestone roles, goal wins and the morning brief. Mondays: the weekly report too.
 export async function GET(req: Request) {
   const secret = env().CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new NextResponse("Unauthorized", { status: 401 });
@@ -19,7 +21,7 @@ export async function GET(req: Request) {
     .from(schema.users)
     .where(isNotNull(schema.users.discordId));
   const started = Date.now();
-  const stats = { members: members.length, alerts: 0, reports: 0, milestones: 0 };
+  const stats = { members: members.length, alerts: 0, reports: 0, milestones: 0, briefs: 0, goals: 0 };
   for (const u of members) {
     if (Date.now() - started > 250_000) break;
     if (billingEnabled() && !(await hasEntitlement(u, "commerce"))) continue;
@@ -36,6 +38,16 @@ export async function GET(req: Request) {
         }
       }
       if (s.milestones) stats.milestones += (await awardMilestones(u, s.milestonesPublic)).length;
+      const realIds = (await db.select({ id: schema.stores.id }).from(schema.stores).where(and(eq(schema.stores.userId, u.id), eq(schema.stores.isDemo, false)))).map((r) => r.id);
+      stats.goals += await checkGoals(u, realIds, s.goalsPublic);
+      if (s.dailyBrief && realIds.length) {
+        const key = `brief:${new Date().toISOString().slice(0, 10)}`;
+        const [seen] = await db.select().from(schema.alertsSent).where(and(eq(schema.alertsSent.userId, u.id), eq(schema.alertsSent.key, key)));
+        if (!seen && (await sendDM(u.discordId!, "", [briefEmbed(await buildBrief(u.id, realIds, u.timezone), u.timezone)]))) {
+          await db.insert(schema.alertsSent).values({ userId: u.id, key }).onConflictDoNothing();
+          stats.briefs++;
+        }
+      }
     } catch {
       // One member's failure never stops the rest.
     }

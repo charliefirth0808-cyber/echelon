@@ -355,6 +355,9 @@ export const notificationSettings = pgTable("notification_settings", {
   // Milestone roles are opt-in: they reveal sales levels to the server.
   milestones: boolean("milestones").notNull().default(false),
   milestonesPublic: boolean("milestones_public").notNull().default(false),
+  // Insights: a morning summary DM, and public posts when a monthly goal is hit.
+  dailyBrief: boolean("daily_brief").notNull().default(false),
+  goalsPublic: boolean("goals_public").notNull().default(false),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
@@ -408,3 +411,94 @@ export const siteSettings = pgTable("site_settings", {
   value: text("value").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---- Insights ----
+
+// Per-product restock settings the member enters (supplier lead time, reorder size).
+export const productPlans = pgTable("product_plans", {
+  productId: uuid("product_id")
+    .primaryKey()
+    .references(() => products.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  leadTimeDays: integer("lead_time_days").notNull().default(12),
+  coverDays: integer("cover_days").notNull().default(30),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const plannerSettings = pgTable("planner_settings", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  cashOnHandCents: integer("cash_on_hand_cents").notNull().default(0),
+  // Days between a sale and the money reaching the bank (eBay holds, Shopify payouts).
+  payoutDelayDays: integer("payout_delay_days").notNull().default(3),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const goals = pgTable(
+  "goals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    month: text("month").notNull(), // YYYY-MM in the member's time zone
+    metric: text("metric").notNull(), // profit | revenue | orders
+    target: integer("target").notNull(), // cents, or a count for orders
+    achievedAt: ts("achieved_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("goals_user_month_metric").on(t.userId, t.month, t.metric)],
+);
+
+export const competitors = pgTable(
+  "competitors",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    url: text("url"), // website or Ad Library page
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("competitors_user_idx").on(t.userId)],
+);
+
+export const competitorAds = pgTable(
+  "competitor_ads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    competitorId: uuid("competitor_id").references(() => competitors.id, { onDelete: "cascade" }),
+    url: text("url"),
+    product: text("product"),
+    format: text("format").notNull(), // ugc | demo | problem_solution | before_after | unboxing | testimonial | other
+    hook: text("hook"),
+    notes: text("notes"),
+    startedOn: text("started_on").notNull(), // YYYY-MM-DD from the Ad Library "Started running on"
+    stillRunning: boolean("still_running").notNull().default(true),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("competitor_ads_user_idx").on(t.userId)],
+);
+
+export const adScripts = pgTable(
+  "ad_scripts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    adId: uuid("ad_id").references(() => competitorAds.id, { onDelete: "set null" }),
+    productTitle: text("product_title").notNull(),
+    body: text("body").notNull(), // markdown
+    format: text("format").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("ad_scripts_user_idx").on(t.userId, t.createdAt)],
+);
