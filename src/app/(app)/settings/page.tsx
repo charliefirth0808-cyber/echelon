@@ -82,6 +82,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               ["refundSpike", "Refund spikes", "When refunds jump compared with your usual rate."],
               ["storeIssues", "Store problems", "When a store disconnects or stops syncing."],
               ["salesDrop", "Best seller slowing down", "When your top product's sales fall by half."],
+              ["adAlerts", "Ads and profit", "When an ad drops to Kill in the Ad Tracker, or a day ends at a loss after ads and expenses."],
+              ["lateOrders", "Late to ship", "When paid orders have waited 3 days or more without shipping."],
               ["weeklyReport", "Weekly report", "Every Monday: last week's revenue, orders, profit and top product."],
               ["dailyBrief", "Daily brief", "Every morning: yesterday's numbers and the 3 things worth doing today."],
               ["goalsPublic", "Share goal wins", "Post in #wins-and-milestones when you hit a monthly goal. Shows the goal, not your full numbers."],

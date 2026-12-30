@@ -56,12 +56,28 @@ Still to come: `customer_links` (verified cross-platform matches), `expenses`, `
 Analytics live in `src/lib/analytics.ts` (SQL with a lateral join per order); date logic, including DST, in `src/lib/dates.ts` (unit-tested). On demo data, a dashboard load runs in under 25 ms.
 
 ## Ad Tracker
-Tables `ads` (one per ad: name, platform, optional product, optional typed margin, `stopped_at`) and `ad_entries` (one row per ad per day: spend, orders, sales; entering a day again replaces it). Numbers are typed in for now; `ads.external_id` is reserved for the platform's own ad id once TikTok or Meta report them (both need developer approval).
+Tables `ads` (one per ad: name, platform, optional product, optional typed margin, `stopped_at`) and `ad_entries` (one row per ad per day: spend, orders, sales; entering a day again replaces it). Numbers are typed in, or pulled from a connected ad account.
+
+### Connected ad accounts
+`ad_accounts` holds each Meta or TikTok ad account a member connected (token AES-256-GCM encrypted, like store tokens). `src/lib/ads/connect.ts` does the OAuth exchange and the pull; `src/lib/ads/platforms.ts` turns each platform's report into one row per ad per day (unit-tested).
+
+- **Connect:** `POST /api/integrations/marketing/{meta|tiktok}/start` → the platform's approval page → `GET .../callback`. Read-only: Meta's `ads_read` scope; TikTok's reporting scopes. A platform's button is off until its app keys are set. A sign-in that grants one account starts pulling at once; several start switched off so the member picks.
+- **Pull:** `syncAdAccount` reads the last 28 days per ad per day (recent days change as late purchases are credited), upserts `ads` by `(ad_account_id, external_id)` and `ad_entries` by `(ad_id, day)`, and sets `stopped_at` from the platform's on/off status. Runs after connecting, on "Sync now", and daily at the start of `/api/cron/sync-stores` (Vercel's free plan allows one scheduled run a day). Failures are stored on the account (`error`, or `needs_reauth` when the token expired or was revoked), never thrown.
+- **Meta:** spend and purchases are read in two Insights calls and joined on ad + day, because Meta has returned zero spend on daily ad rows when action fields were requested in the same call. One purchase is listed under several action types; exactly one is read (`omni_purchase`, else `purchase`, else the pixel purchase). Tokens last about 60 days, then the member connects again.
+- **TikTok:** `report/integrated/get` at `AUCTION_AD` level by `stat_time_day` (30 days at most per call); purchases are `complete_payment`, purchase value is `total_complete_payment_rate`. Not yet run against a live TikTok or Meta account: the first real connection should be checked against the platform's own ads manager.
+- Synced ads can't take typed numbers. Disconnecting an account keeps its ads as typed-in ads. Amounts are stored as reported; an account in another currency is flagged, not converted.
+- The routes say `marketing`, not `ads`, for the same ad-blocker reason as `/keep-or-kill`.
 
 - **Break-even ROAS** = 1 ÷ margin. The margin is the one typed on the ad, else the linked product's real 30-day margin from the Product Scorecard (after cost, fees and refunds), else its price minus its cost.
 - **Verdict** (`src/lib/ads/verdict.ts`, unit-tested): Keep = ROAS at least 20% above break-even on 3+ orders. Kill = below break-even after spending twice what one sale earns before ads (or that much with no sales). Otherwise Watch. No margin = "Add margin".
 - Logged spend is merged into `expensesBetween` as `ad_spend` (marked `source: "ads"`), so Finances, Profit Tracking, Goals and reports all count it in net profit. It must not also be entered as an expense.
 - The route is `/keep-or-kill`, not `/ads`, because ad blockers block addresses that look like ads.
+
+## Profit Calculator, Late to Ship, Product Research
+- **Profit Calculator** (`/calculator`): runs in the browser from `src/lib/profit-calc.ts` (unit-tested); saves nothing. `?price=&cost=` prefill it.
+- **Late to Ship** (`/fulfillment`, `src/lib/fulfillment.ts`): orders with payment `paid` or `partially_refunded` and fulfillment `unfulfilled` or `partially_fulfilled`, placed N or more days ago (default 3).
+- **Product Research** (`/research`): `product_ideas` rows with cost, price, supplier and competitor links, notes and a status (idea, testing, winner, dropped). Links are stored only when they are http(s).
+- **Alerts** (`src/lib/notify.ts`, daily Discord DM): `ad_alerts` covers an ad at Kill over the last 7 days and a day that ended with negative net profit; `late_orders` covers paid orders waiting 3+ days.
 
 ## Demo mode
 `src/lib/demo.ts` creates 3 stores flagged `is_demo` with deterministic sample data. The dashboard shows a "Demo data" banner whenever one exists; removing it deletes only those stores (and, by cascade, their data). Loading and removing go through a same-origin-checked POST (`/api/demo`).

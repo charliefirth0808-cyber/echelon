@@ -35,6 +35,12 @@ const schema = z.object({
   EBAY_RUNAME: z.string().optional(),
   // Token typed into eBay's account-deletion notification settings (32–80 letters, numbers, _ or -)
   EBAY_VERIFICATION_TOKEN: z.string().optional(),
+  // Meta app with the Marketing API (developers.facebook.com → app → Settings → Basic)
+  META_APP_ID: z.string().optional(),
+  META_APP_SECRET: z.string().optional(),
+  // TikTok API for Business app (business-api.tiktok.com → My Apps)
+  TIKTOK_APP_ID: z.string().optional(),
+  TIKTOK_APP_SECRET: z.string().optional(),
   // Comma-separated emails that can manage course lessons
   ADMIN_EMAILS: z.string().optional(),
   // Vercel sends this as a Bearer token to scheduled jobs
@@ -77,3 +83,7 @@ export const isAdminEmail = (email: string) =>
 export const shopifyEnabled = () => Boolean(env().SHOPIFY_CLIENT_ID && env().SHOPIFY_CLIENT_SECRET);
 
 export const ebayEnabled = () => Boolean(env().EBAY_CLIENT_ID && env().EBAY_CLIENT_SECRET && env().EBAY_RUNAME);
+
+export const metaAdsEnabled = () => Boolean(env().META_APP_ID && env().META_APP_SECRET);
+
+export const tiktokAdsEnabled = () => Boolean(env().TIKTOK_APP_ID && env().TIKTOK_APP_SECRET);

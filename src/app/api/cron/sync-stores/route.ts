@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, lt, or, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db, schema } from "@/db";
 import { SYNCABLE, syncStore } from "@/integrations/sync-store";
+import { syncableAdAccounts, syncAdAccount } from "@/lib/ads/connect";
 import { env } from "@/lib/env";
 import { scanCompetitor, scanOwnStore } from "@/lib/competitors/store";
 
@@ -18,6 +19,13 @@ export async function GET(req: Request) {
     .from(schema.stores)
     .where(and(inArray(schema.stores.platform, [...SYNCABLE]), eq(schema.stores.isDemo, false), inArray(schema.stores.status, ["connected", "error", "syncing"])));
   const started = Date.now();
+  // Connected ad accounts first: each is a handful of small requests.
+  const adAccounts = await syncableAdAccounts();
+  let adsSynced = 0;
+  for (const a of adAccounts) {
+    if (Date.now() - started > 60_000) break;
+    if (await syncAdAccount(a.id)) adsSynced++;
+  }
   let done = 0;
   for (const s of stores) {
     if (Date.now() - started > 200_000) break;
@@ -46,5 +54,5 @@ export async function GET(req: Request) {
       await scanOwnStore(s);
     }
   }
-  return NextResponse.json({ stores: stores.length, synced: done, competitors: comps.length, scanned });
+  return NextResponse.json({ stores: stores.length, synced: done, competitors: comps.length, scanned, adAccounts: adAccounts.length, adsSynced });
 }

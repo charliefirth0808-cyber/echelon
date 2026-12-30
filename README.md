@@ -26,7 +26,9 @@ The Echelon member app: the course and the multi-store dashboard, sold as Echelo
 - Settings: edit name, link/unlink Discord (works once keys are added), delete account (removes all data)
 - Encrypted-token storage ready for store connections (AES-256-GCM)
 - `/api/health` database health check
-- Ad Tracker (`/keep-or-kill`): type in each ad's daily spend, orders and sales; it gives a keep / watch / kill verdict against the product's break-even ROAS, and the spend counts as ad spend in Finances
+- Ad Tracker (`/keep-or-kill`): each ad gets a keep / watch / kill verdict against the product's break-even ROAS, and its spend counts as ad spend in Finances. Numbers are typed in, or pulled from a connected Meta or TikTok ad account (once that platform's app keys are set, see below)
+- Profit Calculator (`/calculator`), Late to Ship (`/fulfillment`: paid orders still unshipped after N days) and Product Research (`/research`: a board of product ideas)
+- Discord alerts for an ad that drops to Kill, a day that ends at a loss, and paid orders waiting 3+ days to ship
 
 - Membership billing through Stripe: $10/month Checkout, Manage billing (Stripe Customer portal: cancel, change card, invoices), billing history, renewal/cancel dates
 - Access rules: paid pages need an active subscription; a failed payment gives a grace period with a warning banner while Stripe retries; Settings, Connected Stores, Subscription and Help always stay open so members can disconnect stores or delete their account
@@ -59,6 +61,9 @@ Analytics cross-check against raw SQL: `npx tsx --conditions=react-server --env-
 | Stripe | Phase 6 | stripe.com | Secret key, webhook secret, price ID for $10/mo |
 | Hosting + Postgres | Before launch | e.g. Vercel + Neon/Supabase | Deploy access, or I give you step-by-step |
 | Domain | Before launch | any registrar | The domain name |
+
+| Meta for Developers app | Connect Meta in the Ad Tracker | developers.facebook.com | App ID + app secret as `META_APP_ID`, `META_APP_SECRET`. Add the Marketing API, register `{APP_URL}/api/integrations/marketing/meta/callback` as a redirect URL, and pass App Review for `ads_read` before other members can connect |
+| TikTok API for Business app | Connect TikTok in the Ad Tracker | business-api.tiktok.com | App ID + secret as `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET`. Ask for the Reporting and Ads Management read scopes, and register `{APP_URL}/api/integrations/marketing/tiktok/callback` as the advertiser redirect URL |
 
 Amazon (SP-API) and TikTok Shop need developer approval from those companies. Apply early; approval can take weeks.
 

@@ -85,6 +85,13 @@
       "when": 1798610499114,
       "tag": "0011_ad_tracker",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798654690137,
+      "tag": "0012_free_features",
+      "breakpoints": true
     }
   ]
 }

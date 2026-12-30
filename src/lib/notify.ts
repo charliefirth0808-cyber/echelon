@@ -7,9 +7,11 @@ import { addDays, formatYMD, localYMD, resolveRange } from "@/lib/dates";
 import { addRole, AMBER, EMERALD, ensureRole, postToChannel, RED, sendDM, type Embed } from "@/lib/discord-bot";
 import { env } from "@/lib/env";
 import { financeSummary } from "@/lib/finance";
+import { loadAds } from "@/lib/ads/store";
+import { DEFAULT_LATE_DAYS, lateOrders } from "@/lib/fulfillment";
 
 type Settings = typeof schema.notificationSettings.$inferSelect;
-export const DEFAULT_SETTINGS = { lowStock: true, refundSpike: true, storeIssues: true, salesDrop: true, weeklyReport: true, milestones: false, milestonesPublic: false, dailyBrief: false, goalsPublic: false };
+export const DEFAULT_SETTINGS = { lowStock: true, refundSpike: true, storeIssues: true, salesDrop: true, weeklyReport: true, milestones: false, milestonesPublic: false, dailyBrief: false, goalsPublic: false, adAlerts: true, lateOrders: true };
 const APP = () => env().APP_URL;
 
 export async function getSettings(userId: string): Promise<Omit<Settings, "userId" | "updatedAt">> {
@@ -47,11 +49,55 @@ interface Alert {
   embed: Embed;
 }
 
-export async function buildAlerts(userId: string, s: Awaited<ReturnType<typeof getSettings>>): Promise<Alert[]> {
+export async function buildAlerts(userId: string, s: Awaited<ReturnType<typeof getSettings>>, tz = "UTC"): Promise<Alert[]> {
   const stores = await realStores(userId);
-  if (!stores.length) return [];
-  const ids = stores.map((x) => x.id);
   const out: Alert[] = [];
+
+  // Ads don't need a connected store: their numbers come from an ad account or from typing.
+  if (s.adAlerts) {
+    const { ads } = await loadAds(userId, tz, "7d");
+    for (const a of ads.filter((x) => !x.stopped && x.judgement.verdict === "kill").slice(0, 5)) {
+      out.push({
+        key: `ad:${a.id}:kill`,
+        days: 7,
+        embed: { title: `🛑 Ad below break-even: ${a.name}`, description: `${a.judgement.reasons.join(". ")}. Last 7 days. [Open the Ad Tracker](${APP()}/keep-or-kill/${a.id})`, color: RED },
+      });
+    }
+  }
+  if (!stores.length) return out;
+  const ids = stores.map((x) => x.id);
+
+  if (s.adAlerts) {
+    const y = resolveRange("yesterday", tz);
+    const f = await financeSummary(userId, ids, { kind: "all" }, y);
+    if (f.orders > 0 && f.netProfit < 0) {
+      out.push({
+        key: `loss:${formatYMD(y.startLocal)}`,
+        days: 2,
+        embed: {
+          title: "📉 Yesterday ended at a loss",
+          description: `${formatMoney(f.revenue)} in revenue left ${formatMoney(f.netProfit)} after product costs, fees, ad spend and expenses. See where it went in [Finances](${APP()}/finances?range=7d).`,
+          color: AMBER,
+        },
+      });
+    }
+  }
+
+  if (s.lateOrders) {
+    const late = await lateOrders(userId, ids, DEFAULT_LATE_DAYS, 1);
+    if (late.total > 0) {
+      out.push({
+        // The count is in the key, so a growing pile is flagged again and a steady one isn't.
+        key: `late:${late.total}`,
+        days: 3,
+        embed: {
+          title: `🚚 ${late.total} paid order${late.total === 1 ? " is" : "s are"} waiting to ship`,
+          description: `The oldest has waited ${late.rows[0].waiting} days. [See them all](${APP()}/fulfillment).`,
+          color: AMBER,
+        },
+      });
+    }
+  }
 
   if (s.storeIssues) {
     for (const st of stores.filter((x) => ["needs_reauth", "error", "disconnected"].includes(x.status))) {
@@ -235,9 +281,9 @@ export async function awardMilestones(user: { id: string; name: string | null; d
   return fresh.map((m) => m.id);
 }
 
-export async function sendAlerts(user: { id: string; discordId: string | null }, settings: Awaited<ReturnType<typeof getSettings>>) {
+export async function sendAlerts(user: { id: string; discordId: string | null; timezone?: string }, settings: Awaited<ReturnType<typeof getSettings>>) {
   if (!user.discordId) return 0;
-  const alerts = await buildAlerts(user.id, settings);
+  const alerts = await buildAlerts(user.id, settings, user.timezone);
   if (!alerts.length) return 0;
   const recent = await recentlySent(user.id, alerts.map((a) => a.key), Math.max(...alerts.map((a) => a.days)));
   // Each alert has its own quiet period.

@@ -3,8 +3,10 @@
 import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
+import { rateLimit } from "@/lib/auth/rate-limit";
 import { requireUser } from "@/lib/auth/session";
 import { requirePaidAccess } from "@/lib/billing/access";
+import { syncAdAccount } from "@/lib/ads/connect";
 import { todayFor } from "@/lib/ads/store";
 import { AD_PLATFORMS, parseCents, parseCount } from "@/lib/ads/verdict";
 import { addDays, formatYMD, parseYMD } from "@/lib/dates";
@@ -106,6 +108,8 @@ export async function logNumbers(form: FormData) {
   const ad = await ownAd(user.id, String(form.get("adId") ?? ""));
   const numbers = dayNumbers(form, user.timezone);
   if (!ad || !numbers) back(form, "invalid");
+  // A connected account owns its ads' numbers: typed ones would be replaced on the next pull.
+  if (ad.adAccountId) back(form, "synced");
   await upsertDay(user.id, ad.id, numbers);
   back(form, "logged");
 }
@@ -132,4 +136,47 @@ export async function deleteAd(form: FormData) {
   const ad = await ownAd(user.id, String(form.get("id") ?? ""));
   if (ad) await db.delete(schema.ads).where(eq(schema.ads.id, ad.id));
   redirect(`${BASE}?msg=deleted`);
+}
+
+// ---- Connected ad accounts ----
+
+async function ownAccount(userId: string, id: string) {
+  if (!UUID.test(id)) return undefined;
+  const [a] = await db
+    .select({ id: schema.adAccounts.id, enabled: schema.adAccounts.enabled })
+    .from(schema.adAccounts)
+    .where(and(eq(schema.adAccounts.id, id), eq(schema.adAccounts.userId, userId)));
+  return a;
+}
+
+/** Pull now, at most 12 times an hour per member, so nobody runs Echelon's app into the platform's limits. */
+async function pull(userId: string, accountId: string, form: FormData): Promise<never> {
+  if (!rateLimit(`ads-sync:${userId}`, 12, 60 * 60 * 1000).ok) back(form, "acct_limited");
+  back(form, (await syncAdAccount(accountId)) ? "acct_synced" : "acct_sync_failed");
+}
+
+export async function syncAccount(form: FormData) {
+  const user = await auth();
+  const a = await ownAccount(user.id, String(form.get("id") ?? ""));
+  if (!a) back(form, "invalid");
+  await pull(user.id, a.id, form);
+}
+
+/** Switch pulling on or off for one account. Switching it on pulls straight away. */
+export async function setAccountEnabled(form: FormData) {
+  const user = await auth();
+  const a = await ownAccount(user.id, String(form.get("id") ?? ""));
+  if (!a) back(form, "invalid");
+  const on = form.get("on") === "true";
+  await db.update(schema.adAccounts).set({ enabled: on }).where(eq(schema.adAccounts.id, a.id));
+  if (!on) back(form, "acct_paused");
+  await pull(user.id, a.id, form);
+}
+
+/** Forgets the account and its access. Its ads and numbers stay, as typed-in ads. */
+export async function disconnectAccount(form: FormData) {
+  const user = await auth();
+  const a = await ownAccount(user.id, String(form.get("id") ?? ""));
+  if (a) await db.delete(schema.adAccounts).where(eq(schema.adAccounts.id, a.id));
+  back(form, "acct_removed");
 }

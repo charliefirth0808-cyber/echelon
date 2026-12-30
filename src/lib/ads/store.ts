@@ -22,6 +22,8 @@ export interface AdRow {
   productTitle: string | null;
   marginPct: number | null;
   stopped: boolean;
+  /** Numbers come from a connected ad account, not from typing. */
+  synced: boolean;
   spend: number;
   orders: number;
   revenue: number;
@@ -92,6 +94,7 @@ export async function loadAds(userId: string, tz: string, period: AdPeriod = "al
       productTitle: p?.title ?? null,
       marginPct: a.marginPct,
       stopped: a.stoppedAt != null,
+      synced: a.adAccountId != null,
       spend,
       orders,
       revenue,
@@ -113,3 +116,22 @@ export async function adEntriesFor(userId: string, adId: string) {
     .orderBy(desc(schema.adEntries.day))
     .limit(400);
 }
+
+/** The member's connected ad accounts. Display columns only: the token never leaves the server. */
+export async function adAccountsFor(userId: string) {
+  return db
+    .select({
+      id: schema.adAccounts.id,
+      platform: schema.adAccounts.platform,
+      name: schema.adAccounts.name,
+      currency: schema.adAccounts.currency,
+      enabled: schema.adAccounts.enabled,
+      status: schema.adAccounts.status,
+      lastSyncedAt: schema.adAccounts.lastSyncedAt,
+      lastError: schema.adAccounts.lastError,
+    })
+    .from(schema.adAccounts)
+    .where(eq(schema.adAccounts.userId, userId))
+    .orderBy(asc(schema.adAccounts.platform), asc(schema.adAccounts.name));
+}
+export type AdAccountRow = Awaited<ReturnType<typeof adAccountsFor>>[number];

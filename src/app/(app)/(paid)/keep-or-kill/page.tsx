@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/page";
 import { requireUser } from "@/lib/auth/session";
-import { AD_PERIODS, adPeriod, loadAds, todayFor, type AdRow } from "@/lib/ads/store";
+import { AD_PERIODS, adAccountsFor, adPeriod, loadAds, todayFor, type AdRow } from "@/lib/ads/store";
 import { AD_VERDICT_META, KEEP_BUFFER, KEEP_MIN_ORDERS, KILL_SPEND_MULTIPLE, platformLabel, type AdVerdict } from "@/lib/ads/verdict";
 import { money } from "@/lib/lists";
 import { addAd, logNumbers } from "./actions";
+import { AdAccounts } from "./ad-accounts";
 import { AdFields, AdMessage, DayFields } from "./ad-forms";
 
 export const metadata = { title: "Ad Tracker" };
@@ -39,6 +40,7 @@ function AdTable({ rows, base }: { rows: AdRow[]; base: string }) {
                     {a.name}
                   </Link>
                   <div className="text-xs text-faint">
+                    {a.synced && <span className="mr-1.5 rounded bg-brand/12 px-1.5 py-0.5 font-semibold text-brand-soft">Auto</span>}
                     {platformLabel(a.platform)}
                     {a.productTitle ? ` · ${a.productTitle}` : ""}
                   </div>
@@ -66,13 +68,14 @@ export default async function AdTrackerPage({ searchParams }: { searchParams: Pr
   const user = await requireUser();
   const sp = await searchParams;
   const period = adPeriod(sp.period);
-  const { ads, products } = await loadAds(user.id, user.timezone, period);
+  const [{ ads, products }, accounts] = await Promise.all([loadAds(user.id, user.timezone, period), adAccountsFor(user.id)]);
   const today = todayFor(user.timezone);
   const base = "/keep-or-kill";
   const here = period === "all" ? base : `${base}?period=${period}`;
 
   const running = ads.filter((a) => !a.stopped).sort((a, b) => ORDER.indexOf(a.judgement.verdict) - ORDER.indexOf(b.judgement.verdict) || b.spend - a.spend);
   const stopped = ads.filter((a) => a.stopped);
+  const typed = running.filter((a) => !a.synced);
   const count = (v: AdVerdict) => running.filter((a) => a.judgement.verdict === v).length;
   const spend = running.reduce((n, a) => n + a.spend, 0);
   const revenue = running.reduce((n, a) => n + a.revenue, 0);
@@ -81,8 +84,9 @@ export default async function AdTrackerPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Ad Tracker" subtitle="Type in what each ad spent and what it sold. Echelon holds it against your break-even and says keep, watch or kill." />
+      <PageHeader title="Ad Tracker" subtitle="Connect your ad accounts or type the numbers in. Echelon holds each ad against your break-even and says keep, watch or kill." />
       <AdMessage msg={sp.msg} />
+      <AdAccounts accounts={accounts} back={here} />
 
       {ads.length > 0 && (
         <>
@@ -126,11 +130,11 @@ export default async function AdTrackerPage({ searchParams }: { searchParams: Pr
         </>
       )}
 
-      <div className={`grid gap-4 ${running.length ? "lg:grid-cols-2" : ""}`}>
+      <div className={`grid gap-4 ${typed.length ? "lg:grid-cols-2" : ""}`}>
         <section className="glass flex flex-col gap-3 p-5 text-sm">
-          <h2 className="font-display text-lg font-semibold">Add an ad</h2>
+          <h2 className="font-display text-lg font-semibold">Add an ad by hand</h2>
           <p className="text-xs text-muted">
-            {ads.length === 0 ? "Start with one ad you're running now. Copy its spend, orders and sales from TikTok or Meta Ads Manager. " : ""}
+            For an ad on a platform you haven&apos;t connected. {ads.length === 0 ? "Copy its spend, orders and sales from the platform's ads manager. " : ""}
             The numbers are optional here. You can add them day by day later.
           </p>
           <form action={addAd} className="grid grid-cols-2 gap-3">
@@ -141,16 +145,16 @@ export default async function AdTrackerPage({ searchParams }: { searchParams: Pr
           </form>
         </section>
 
-        {running.length > 0 && (
+        {typed.length > 0 && (
           <section className="glass flex flex-col gap-3 p-5 text-sm">
             <h2 className="font-display text-lg font-semibold">Log a day&apos;s numbers</h2>
-            <p className="text-xs text-muted">One line per ad per day. Entering the same day again replaces it, so you can fix a typo.</p>
+            <p className="text-xs text-muted">For ads you added by hand. One line per ad per day. Entering the same day again replaces it, so you can fix a typo.</p>
             <form action={logNumbers} className="grid grid-cols-2 gap-3">
               <input type="hidden" name="back" value={here} />
               <label className="col-span-2 flex flex-col gap-1 text-xs text-muted">
                 Ad
                 <select name="adId" required className="input min-h-10">
-                  {running.map((a) => (
+                  {typed.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}
                     </option>

@@ -72,25 +72,37 @@ export default async function AdPage({ params, searchParams }: { params: Promise
           ))}
         </div>
         <p className="text-xs text-muted">{marginNote}</p>
-        <form action={setStopped}>
-          <input type="hidden" name="id" value={ad.id} />
-          <input type="hidden" name="back" value={here} />
-          <input type="hidden" name="stop" value={ad.stopped ? "false" : "true"} />
-          <button className="btn min-h-10">{ad.stopped ? "It's running again" : "I turned this ad off"}</button>
-        </form>
+        {!ad.synced && (
+          <form action={setStopped}>
+            <input type="hidden" name="id" value={ad.id} />
+            <input type="hidden" name="back" value={here} />
+            <input type="hidden" name="stop" value={ad.stopped ? "false" : "true"} />
+            <button className="btn min-h-10">{ad.stopped ? "It's running again" : "I turned this ad off"}</button>
+          </form>
+        )}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="glass flex flex-col gap-3 p-5 text-sm">
-          <h2 className="font-display text-lg font-semibold">Log a day&apos;s numbers</h2>
-          <p className="text-xs text-muted">Entering the same day again replaces it.</p>
-          <form action={logNumbers} className="grid grid-cols-2 gap-3">
-            <input type="hidden" name="adId" value={ad.id} />
-            <input type="hidden" name="back" value={here} />
-            <DayFields today={today} />
-            <button className="btn btn-primary col-span-2">Save numbers</button>
-          </form>
-        </section>
+        {ad.synced ? (
+          <section className="glass flex flex-col gap-3 p-5 text-sm">
+            <h2 className="font-display text-lg font-semibold">Numbers come in by themselves</h2>
+            <p className="text-muted">
+              This ad belongs to a connected {platformLabel(ad.platform)} ad account. Its spend, orders and sales update once a day and whenever you press Sync now on the Ad Tracker. Whether it&apos;s running follows the platform too.
+            </p>
+            <p className="text-muted">Pick the product it sells, or type a margin, so it can be judged.</p>
+          </section>
+        ) : (
+          <section className="glass flex flex-col gap-3 p-5 text-sm">
+            <h2 className="font-display text-lg font-semibold">Log a day&apos;s numbers</h2>
+            <p className="text-xs text-muted">Entering the same day again replaces it.</p>
+            <form action={logNumbers} className="grid grid-cols-2 gap-3">
+              <input type="hidden" name="adId" value={ad.id} />
+              <input type="hidden" name="back" value={here} />
+              <DayFields today={today} />
+              <button className="btn btn-primary col-span-2">Save numbers</button>
+            </form>
+          </section>
+        )}
 
         <section className="glass flex flex-col gap-3 p-5 text-sm">
           <h2 className="font-display text-lg font-semibold">Edit this ad</h2>
@@ -106,7 +118,7 @@ export default async function AdPage({ params, searchParams }: { params: Promise
       <section className="glass relative overflow-x-auto">
         <h2 className="px-4 pt-4 font-display text-base font-semibold">Day by day</h2>
         {entries.length === 0 ? (
-          <p className="px-4 pb-4 pt-2 text-sm text-muted">No numbers yet. Add the first day above.</p>
+          <p className="px-4 pb-4 pt-2 text-sm text-muted">{ad.synced ? "No numbers yet." : "No numbers yet. Add the first day above."}</p>
         ) : (
           <table className="data-table">
             <thead>
@@ -130,6 +142,7 @@ export default async function AdPage({ params, searchParams }: { params: Promise
                   <td className="num">{money(e.revenueCents)}</td>
                   <td className="num">{times(e.spendCents > 0 ? e.revenueCents / e.spendCents : null)}</td>
                   <td className="text-right">
+                    {!ad.synced && (
                     <form action={deleteEntry}>
                       <input type="hidden" name="id" value={e.id} />
                       <input type="hidden" name="back" value={here} />
@@ -137,6 +150,7 @@ export default async function AdPage({ params, searchParams }: { params: Promise
                         Remove
                       </button>
                     </form>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -148,7 +162,11 @@ export default async function AdPage({ params, searchParams }: { params: Promise
       <form action={deleteAd} className="flex flex-wrap items-center gap-3">
         <input type="hidden" name="id" value={ad.id} />
         <button className="btn btn-danger min-h-10">Delete this ad and its numbers</button>
-        <span className="text-xs text-muted">Its spend also leaves Finances. To keep the history, use &quot;I turned this ad off&quot; instead.</span>
+        <span className="text-xs text-muted">
+          {ad.synced
+            ? "Its spend also leaves Finances. While its ad account is connected, the next update brings it back with its recent numbers."
+            : "Its spend also leaves Finances. To keep the history, use \"I turned this ad off\" instead."}
+        </span>
       </form>
     </>
   );

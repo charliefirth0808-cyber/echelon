@@ -360,6 +360,10 @@ export const notificationSettings = pgTable("notification_settings", {
   // Insights: a morning summary DM, and public posts when a monthly goal is hit.
   dailyBrief: boolean("daily_brief").notNull().default(false),
   goalsPublic: boolean("goals_public").notNull().default(false),
+  // An ad that turned to Kill, or a day that ended at a loss.
+  adAlerts: boolean("ad_alerts").notNull().default(true),
+  // Paid orders still waiting to ship after 3 days.
+  lateOrders: boolean("late_orders").notNull().default(true),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
@@ -572,8 +576,34 @@ export const adScripts = pgTable(
 
 // ---- Ad tracker ----
 
-// Ads the member runs. Their numbers are typed in per day for now; externalId is where the
-// platform's own ad id goes once TikTok or Meta report the numbers themselves.
+// A Meta or TikTok ad account the member connected through that platform's own sign-in.
+// Its ads and their daily numbers are pulled in by src/lib/ads/sync.ts.
+export const adAccounts = pgTable(
+  "ad_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    platform: text("platform").notNull(), // meta | tiktok
+    externalId: text("external_id").notNull(), // Meta ad account id (no "act_") or TikTok advertiser id
+    name: text("name").notNull(),
+    currency: text("currency").notNull().default("USD"),
+    // Off = connected but not pulled in. A sign-in that grants several accounts starts them off.
+    enabled: boolean("enabled").notNull().default(true),
+    // AES-256-GCM ciphertext (see src/lib/crypto.ts). Never sent to the browser.
+    accessTokenEnc: text("access_token_enc").notNull(),
+    tokenExpiresAt: ts("token_expires_at"),
+    status: text("status").notNull().default("connected"), // connected | needs_reauth | error
+    lastSyncedAt: ts("last_synced_at"),
+    lastError: text("last_error"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("ad_accounts_user_platform_ext_idx").on(t.userId, t.platform, t.externalId)],
+);
+
+// Ads the member runs. Numbers are typed in per day, or pulled from a connected ad account
+// (adAccountId + externalId, the platform's own ad id).
 export const ads = pgTable(
   "ads",
   {
@@ -591,9 +621,11 @@ export const ads = pgTable(
     marginPct: integer("margin_pct"),
     stoppedAt: ts("stopped_at"), // set when the member turns the ad off
     externalId: text("external_id"),
+    // Set for ads pulled from a connected account. Disconnecting the account keeps the ad as a typed-in one.
+    adAccountId: uuid("ad_account_id").references(() => adAccounts.id, { onDelete: "set null" }),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
-  (t) => [index("ads_user_idx").on(t.userId)],
+  (t) => [index("ads_user_idx").on(t.userId), uniqueIndex("ads_account_ext_idx").on(t.adAccountId, t.externalId)],
 );
 
 // One row per ad per day. Entering the same day again replaces it.
@@ -614,4 +646,27 @@ export const adEntries = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("ad_entries_ad_day_idx").on(t.adId, t.day), index("ad_entries_user_day_idx").on(t.userId, t.day)],
+);
+
+// ---- Product research board ----
+
+// Product ideas the member is weighing up, before they are listings in a store.
+export const productIdeas = pgTable(
+  "product_ideas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    supplierUrl: text("supplier_url"),
+    competitorAdUrl: text("competitor_ad_url"),
+    costCents: integer("cost_cents"), // what one unit costs delivered
+    priceCents: integer("price_cents"), // what it would sell for
+    notes: text("notes"),
+    status: text("status").notNull().default("idea"), // idea | testing | winner | dropped
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("product_ideas_user_idx").on(t.userId)],
 );
