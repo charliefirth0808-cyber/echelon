@@ -569,3 +569,49 @@ export const adScripts = pgTable(
   },
   (t) => [index("ad_scripts_user_idx").on(t.userId, t.createdAt)],
 );
+
+// ---- Ad tracker ----
+
+// Ads the member runs. Their numbers are typed in per day for now; externalId is where the
+// platform's own ad id goes once TikTok or Meta report the numbers themselves.
+export const ads = pgTable(
+  "ads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // The advertised product, if it's one of the member's listings. Its margin sets the break-even.
+    productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
+    // The product's store, so the spend lands on that store in Finances. Null = shared.
+    storeId: uuid("store_id").references(() => stores.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    platform: text("platform").notNull(), // meta | tiktok | google | pinterest | snapchat | other
+    // Percent of each sales dollar left after product cost and fees. When set, it's used instead of the product's margin.
+    marginPct: integer("margin_pct"),
+    stoppedAt: ts("stopped_at"), // set when the member turns the ad off
+    externalId: text("external_id"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("ads_user_idx").on(t.userId)],
+);
+
+// One row per ad per day. Entering the same day again replaces it.
+export const adEntries = pgTable(
+  "ad_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    adId: uuid("ad_id")
+      .notNull()
+      .references(() => ads.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    day: text("day").notNull(), // calendar date in the member's time zone, YYYY-MM-DD
+    spendCents: integer("spend_cents").notNull(),
+    orders: integer("orders").notNull().default(0),
+    revenueCents: integer("revenue_cents").notNull().default(0),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("ad_entries_ad_day_idx").on(t.adId, t.day), index("ad_entries_user_day_idx").on(t.userId, t.day)],
+);

@@ -55,6 +55,14 @@ Still to come: `customer_links` (verified cross-platform matches), `expenses`, `
 
 Analytics live in `src/lib/analytics.ts` (SQL with a lateral join per order); date logic, including DST, in `src/lib/dates.ts` (unit-tested). On demo data, a dashboard load runs in under 25 ms.
 
+## Ad Tracker
+Tables `ads` (one per ad: name, platform, optional product, optional typed margin, `stopped_at`) and `ad_entries` (one row per ad per day: spend, orders, sales; entering a day again replaces it). Numbers are typed in for now; `ads.external_id` is reserved for the platform's own ad id once TikTok or Meta report them (both need developer approval).
+
+- **Break-even ROAS** = 1 ÷ margin. The margin is the one typed on the ad, else the linked product's real 30-day margin from the Product Scorecard (after cost, fees and refunds), else its price minus its cost.
+- **Verdict** (`src/lib/ads/verdict.ts`, unit-tested): Keep = ROAS at least 20% above break-even on 3+ orders. Kill = below break-even after spending twice what one sale earns before ads (or that much with no sales). Otherwise Watch. No margin = "Add margin".
+- Logged spend is merged into `expensesBetween` as `ad_spend` (marked `source: "ads"`), so Finances, Profit Tracking, Goals and reports all count it in net profit. It must not also be entered as an expense.
+- The route is `/keep-or-kill`, not `/ads`, because ad blockers block addresses that look like ads.
+
 ## Demo mode
 `src/lib/demo.ts` creates 3 stores flagged `is_demo` with deterministic sample data. The dashboard shows a "Demo data" banner whenever one exists; removing it deletes only those stores (and, by cascade, their data). Loading and removing go through a same-origin-checked POST (`/api/demo`).
 

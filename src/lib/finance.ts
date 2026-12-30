@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { totals, type StoreFilter } from "@/lib/analytics";
+import { platformLabel } from "@/lib/ads/verdict";
 import { addDays, formatYMD, parseYMD, type DateRange, type Granularity, type YMD } from "@/lib/dates";
 
 export const EXPENSE_CATEGORIES = [
@@ -25,19 +26,31 @@ export interface ExpenseHit {
   vendor: string | null;
   note: string | null;
   repeat: string;
+  /** "ads" = spend logged in the Ad Tracker, not an expense row. It's edited there. */
+  source?: "ads";
 }
 
 const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
-/** Expenses falling in [from, to) as calendar dates, with monthly ones expanded to each month. */
+/**
+ * Expenses falling in [from, to) as calendar dates, with monthly ones expanded to each month.
+ * Spend logged per day in the Ad Tracker counts as ad spend too, so net profit includes it everywhere.
+ */
 export async function expensesBetween(userId: string, from: YMD, to: YMD): Promise<ExpenseHit[]> {
   const fromS = formatYMD(from);
   const toS = formatYMD(to);
-  const rows = await db
-    .select()
-    .from(schema.expenses)
-    .where(and(eq(schema.expenses.userId, userId), sql`${schema.expenses.spentOn} < ${toS}`));
-  const out: ExpenseHit[] = [];
+  const [rows, adRows] = await Promise.all([
+    db
+      .select()
+      .from(schema.expenses)
+      .where(and(eq(schema.expenses.userId, userId), sql`${schema.expenses.spentOn} < ${toS}`)),
+    db
+      .select({ id: schema.adEntries.id, day: schema.adEntries.day, spend: schema.adEntries.spendCents, name: schema.ads.name, platform: schema.ads.platform, storeId: schema.ads.storeId })
+      .from(schema.adEntries)
+      .innerJoin(schema.ads, eq(schema.ads.id, schema.adEntries.adId))
+      .where(and(eq(schema.adEntries.userId, userId), sql`${schema.adEntries.day} >= ${fromS}`, sql`${schema.adEntries.day} < ${toS}`, sql`${schema.adEntries.spendCents} > 0`)),
+  ]);
+  const out: ExpenseHit[] = adRows.map((a) => ({ id: a.id, date: a.day, amount: a.spend, category: "ad_spend", storeId: a.storeId, vendor: platformLabel(a.platform), note: a.name, repeat: "none", source: "ads" }));
   for (const e of rows) {
     const base = { id: e.id, amount: e.amountCents, category: e.category, storeId: e.storeId, vendor: e.vendor, note: e.note, repeat: e.repeat };
     if (e.repeat === "none") {

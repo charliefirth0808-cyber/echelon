@@ -16,7 +16,7 @@ import {
   ShoppingBag,
   TrendingUp,
   Users,
-  type LucideIcon, Crown, Rocket, Sun, Gauge, PackageSearch, Target, Radar } from "lucide-react";
+  type LucideIcon, Crown, Rocket, Sun, Gauge, PackageSearch, Target, Radar, Megaphone } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -40,6 +40,8 @@ export const NAV: { label: string; items: NavItem[] }[] = [
       { href: "/scorecard", label: "Product Scorecard", icon: Gauge },
       { href: "/restock", label: "Restock & Cash", icon: PackageSearch },
       { href: "/goals", label: "Goals & Wins", icon: Target },
+      // Not "/ads": ad blockers block addresses that look like that.
+      { href: "/keep-or-kill", label: "Ad Tracker", icon: Megaphone },
       { href: "/competitors", label: "Competitor Watch", icon: Radar },
     ],
   },

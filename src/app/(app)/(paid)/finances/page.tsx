@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Wallet } from "lucide-react";
 import { EmptyState, PageHeader } from "@/components/page";
 import { ListFilters } from "@/components/list/filters";
@@ -121,7 +122,13 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
 
         <section className="glass flex flex-col gap-3 p-5 text-sm">
           <h2 className="font-display text-lg font-semibold">Add an expense</h2>
-          <p className="text-xs text-muted">Ad spend, apps, packaging, samples: anything your stores don&apos;t report.</p>
+          <p className="text-xs text-muted">
+            Ad spend, apps, packaging, samples: anything your stores don&apos;t report. Spend you log in the{" "}
+            <Link href="/keep-or-kill" className="underline">
+              Ad Tracker
+            </Link>{" "}
+            is already counted here, so don&apos;t add it twice.
+          </p>
           <form action="/api/expenses" method="post" className="grid grid-cols-2 gap-3">
             <input type="hidden" name="back" value={back} />
             <label className="flex flex-col gap-1 text-xs text-muted">
@@ -202,12 +209,18 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
                   <td className="whitespace-nowrap">{storeName(h.storeId)}</td>
                   <td className="num">{money(h.amount)}</td>
                   <td className="text-right">
-                    <form action={`/api/expenses/${h.id}/delete`} method="post">
-                      <input type="hidden" name="back" value={back} />
-                      <button className="text-xs text-danger hover:underline" aria-label={`Delete ${categoryLabel(h.category)} expense${h.repeat === "monthly" ? " (all months)" : ""}`}>
-                        {h.repeat === "monthly" ? "Delete (all months)" : "Delete"}
-                      </button>
-                    </form>
+                    {h.source === "ads" ? (
+                      <Link href="/keep-or-kill" className="text-xs text-muted hover:underline">
+                        From Ad Tracker
+                      </Link>
+                    ) : (
+                      <form action={`/api/expenses/${h.id}/delete`} method="post">
+                        <input type="hidden" name="back" value={back} />
+                        <button className="text-xs text-danger hover:underline" aria-label={`Delete ${categoryLabel(h.category)} expense${h.repeat === "monthly" ? " (all months)" : ""}`}>
+                          {h.repeat === "monthly" ? "Delete (all months)" : "Delete"}
+                        </button>
+                      </form>
+                    )}
                   </td>
                 </tr>
               ))}

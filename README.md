@@ -26,6 +26,7 @@ The Echelon member app: the course and the multi-store dashboard, sold as Echelo
 - Settings: edit name, link/unlink Discord (works once keys are added), delete account (removes all data)
 - Encrypted-token storage ready for store connections (AES-256-GCM)
 - `/api/health` database health check
+- Ad Tracker (`/keep-or-kill`): type in each ad's daily spend, orders and sales; it gives a keep / watch / kill verdict against the product's break-even ROAS, and the spend counts as ad spend in Finances
 
 - Membership billing through Stripe: $10/month Checkout, Manage billing (Stripe Customer portal: cancel, change card, invoices), billing history, renewal/cancel dates
 - Access rules: paid pages need an active subscription; a failed payment gives a grace period with a warning banner while Stripe retries; Settings, Connected Stores, Subscription and Help always stay open so members can disconnect stores or delete their account
