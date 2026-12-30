@@ -1,15 +1,34 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
+import { PAGE_TABS } from "./nav-config";
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
+/** `tab` is this page's own address when it is one tab of a combined page (see PAGE_TABS). */
+export function PageHeader({ title, subtitle, actions, tab }: { title: string; subtitle?: string; actions?: React.ReactNode; tab?: string }) {
+  const tabs = tab ? Object.values(PAGE_TABS).find((set) => set.some((t) => t.href === tab)) : undefined;
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="font-display text-[28px] font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-[28px] font-semibold tracking-tight">{title}</h1>
+          {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+        </div>
+        {actions}
       </div>
-      {actions}
-    </div>
+      {tabs && (
+        <nav aria-label={`${title} views`} className="flex flex-wrap gap-1 border-b border-line">
+          {tabs.map((t) => (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={t.href === tab ? "page" : undefined}
+              className={`-mb-px min-h-10 border-b-2 px-3.5 py-2 text-sm font-medium transition-colors ${t.href === tab ? "border-brand-bright text-brand-soft" : "border-transparent text-muted hover:text-fg"}`}
+            >
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </>
   );
 }
 

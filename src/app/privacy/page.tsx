@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         <p>Store access tokens are encrypted at rest. We never ask for your store passwords: you connect through each platform&apos;s own sign-in page and can disconnect anytime.</p>
       </S>
       <S title="Deleting data">
-        <p>Disconnecting a store in Connected Stores deletes everything we synced from it. Uninstalling Echelon in Shopify cuts our access immediately, and Shopify then asks us to delete the store&apos;s data, which we do. Deleting your account in Settings removes your account and all its data.</p>
+        <p>Disconnecting a store on the Stores page deletes everything we synced from it. Uninstalling Echelon in Shopify cuts our access immediately, and Shopify then asks us to delete the store&apos;s data, which we do. Deleting your account in Settings removes your account and all its data.</p>
         <p>We act on Shopify&apos;s customer data and redaction requests for the stores connected to Echelon.</p>
       </S>
       <S title="Services we use">

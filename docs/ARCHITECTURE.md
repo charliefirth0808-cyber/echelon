@@ -73,6 +73,9 @@ Tables `ads` (one per ad: name, platform, optional product, optional typed margi
 - Logged spend is merged into `expensesBetween` as `ad_spend` (marked `source: "ads"`), so Finances, Profit Tracking, Goals and reports all count it in net profit. It must not also be entered as an expense.
 - The route is `/keep-or-kill`, not `/ads`, because ad blockers block addresses that look like ads.
 
+## Combined pages
+Four sidebar items are one page with tabs (`PAGE_TABS` in `src/components/nav-config.ts`); each tab keeps its own route, and `PageHeader`'s `tab` prop draws the tab bar. Orders = `/orders` + `/fulfillment` (Late to ship). Products = `/products` + `/scorecard` (the products table also shows each product's verdict). Stock = `/restock` + `/inventory`. Profit = `/finances` (Summary & expenses) + `/profit` (By store & product). Older names for these in this document (Finances, Profit Tracking, Product Scorecard, Late to Ship) mean those tabs. `/stores/add` redirects to the "Add a store" list on `/stores`.
+
 ## Profit Calculator, Late to Ship, Product Research
 - **Profit Calculator** (`/calculator`): runs in the browser from `src/lib/profit-calc.ts` (unit-tested); saves nothing. `?price=&cost=` prefill it.
 - **Late to Ship** (`/fulfillment`, `src/lib/fulfillment.ts`): orders with payment `paid` or `partially_refunded` and fulfillment `unfulfilled` or `partially_fulfilled`, placed N or more days ago (default 3).

@@ -7,7 +7,7 @@ import { EbayConnectForm, PlatformCatalog, ShopifyConnectForm } from "@/componen
 import { platformById } from "@/integrations/registry";
 import { requireUser } from "@/lib/auth/session";
 
-export const metadata = { title: "Connected Stores" };
+export const metadata = { title: "Stores" };
 
 const MESSAGES: Record<string, { text: string; ok?: boolean }> = {
   connected: { text: "Store connected. Your orders and products are syncing now: refresh in a minute to see them.", ok: true },
@@ -61,10 +61,10 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader
-        title="Connected Stores"
+        title="Stores"
         subtitle="Stores connect through each platform's official sign-in. Echelon never asks for your store passwords."
         actions={
-          <Link href="/stores/add" className="btn btn-primary">
+          <Link href="#platforms" className="btn btn-primary">
             <Plus size={16} aria-hidden="true" /> Add store
           </Link>
         }
@@ -122,7 +122,8 @@ export default async function StoresPage({ searchParams }: { searchParams: Promi
       ) : (
         <p className="glass px-5 py-4 text-sm text-muted">No stores connected yet.</p>
       )}
-      <h2 className="font-display text-lg font-semibold">Platforms</h2>
+      <h2 id="platforms" className="scroll-mt-20 font-display text-lg font-semibold">Add a store</h2>
+      <p className="-mt-2 text-sm text-muted">Pick a platform. You&apos;ll sign in on that platform&apos;s own page and approve access, and Echelon stores an encrypted access token.</p>
       <PlatformCatalog />
     </>
   );

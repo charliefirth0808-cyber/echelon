@@ -59,7 +59,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <h2 className="font-display text-lg font-semibold">Connect your first store</h2>
               <p className="text-sm text-muted">Your revenue, orders and profit appear here once a store is connected. Shopify and eBay come first.</p>
             </div>
-            <Link href="/stores/add" className="btn btn-primary">
+            <Link href="/stores#platforms" className="btn btn-primary">
               <Link2 size={16} aria-hidden="true" /> Connect a store
             </Link>
           </div>

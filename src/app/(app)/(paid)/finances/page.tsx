@@ -8,7 +8,7 @@ import { formatYMD, localYMD } from "@/lib/dates";
 import { categoryLabel, EXPENSE_CATEGORIES, financeSummary } from "@/lib/finance";
 import { FIN_RANGES, finRange, money, storeScope } from "@/lib/lists";
 
-export const metadata = { title: "Finances" };
+export const metadata = { title: "Profit" };
 
 type Search = { range?: string; store?: string; expense?: string };
 
@@ -45,7 +45,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   if (!stores.length) {
     return (
       <>
-        <PageHeader title="Finances" />
+        <PageHeader title="Profit" tab="/finances" />
         <EmptyState icon={Wallet} title="Nothing to add up yet" body="Connect a store to see revenue, fees, refunds, product costs and your expenses turn into real net profit." action={{ href: "/stores", label: "Connect a store" }} />
       </>
     );
@@ -62,7 +62,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Finances" subtitle={`${range.label} · synced figures come from your stores, expenses are the ones you enter`} />
+      <PageHeader title="Profit" tab="/finances" subtitle={`${range.label} · synced figures come from your stores, expenses are the ones you enter`} />
       {msg && (
         <p role="status" className={`rounded-lg border px-3 py-2 text-sm ${sp.expense === "invalid" ? "border-warn/30 bg-warn/10 text-warn" : "border-brand/30 bg-brand/10 text-brand-soft"}`}>
           {msg}

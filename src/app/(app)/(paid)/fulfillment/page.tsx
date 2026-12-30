@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 import { DEFAULT_LATE_DAYS, LATE_DAY_OPTIONS, lateOrders } from "@/lib/fulfillment";
 import { label, money, shortDate, STATUS_TONE, storeScope } from "@/lib/lists";
 
-export const metadata = { title: "Late to Ship" };
+export const metadata = { title: "Orders" };
 
 export default async function FulfillmentPage({ searchParams }: { searchParams: Promise<{ store?: string; days?: string }> }) {
   const user = await requireUser();
@@ -16,7 +16,7 @@ export default async function FulfillmentPage({ searchParams }: { searchParams: 
   if (!stores.length) {
     return (
       <>
-        <PageHeader title="Late to Ship" />
+        <PageHeader title="Orders" tab="/fulfillment" />
         <EmptyState icon={Truck} title="No orders to watch yet" body="Connect a store and any paid order that sits unshipped for too long shows up here." action={{ href: "/stores", label: "Connect a store" }} />
       </>
     );
@@ -28,7 +28,7 @@ export default async function FulfillmentPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader title="Late to Ship" subtitle="Paid orders that still haven't shipped. The longer they wait, the more refunds and chargebacks follow." />
+      <PageHeader title="Orders" tab="/fulfillment" subtitle="Paid orders that still haven't shipped. The longer they wait, the more refunds and chargebacks follow." />
       <ListFilters
         action="/fulfillment"
         store={sp.store}

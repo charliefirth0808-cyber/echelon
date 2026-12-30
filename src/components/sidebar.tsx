@@ -30,8 +30,7 @@ export function Sidebar({ userName, logout, isAdmin = false }: { userName: strin
     });
   };
 
-  const isActive = (href: string) =>
-    href === "/stores" ? pathname === "/stores" : pathname === href || pathname.startsWith(href + "/");
+  const isActive = (href: string, also: string[] = []) => [href, ...also].some((h) => pathname === h || pathname.startsWith(h + "/"));
 
   const nav = (
     <nav aria-label="Main" className="flex flex-col gap-5">
@@ -40,8 +39,8 @@ export function Sidebar({ userName, logout, isAdmin = false }: { userName: strin
           {!collapsed && (
             <span className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-faint">{group.label}</span>
           )}
-          {group.items.map(({ href, label, icon: Icon }) => {
-            const active = isActive(href);
+          {group.items.map(({ href, label, icon: Icon, also }) => {
+            const active = isActive(href, also);
             return (
               <Link
                 key={href}

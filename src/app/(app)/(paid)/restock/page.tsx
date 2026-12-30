@@ -8,7 +8,7 @@ import { money, shortDate, storeScope } from "@/lib/lists";
 import { CashChart } from "./cash-chart";
 import { saveCash, savePlan } from "./actions";
 
-export const metadata = { title: "Restock & Cash" };
+export const metadata = { title: "Stock" };
 
 const STATUS = {
   now: { label: "Reorder now", tone: "bg-danger/12 text-danger" },
@@ -24,7 +24,7 @@ export default async function RestockPage({ searchParams }: { searchParams: Prom
   if (!stores.length) {
     return (
       <>
-        <PageHeader title="Restock & Cash" />
+        <PageHeader title="Stock" tab="/restock" />
         <EmptyState icon={PackageSearch} title="Nothing to plan yet" body="Connect a store to see when to reorder each product and how much cash you'll have over the next 30 days." action={{ href: "/stores", label: "Connect a store" }} />
       </>
     );
@@ -38,7 +38,7 @@ export default async function RestockPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Restock & Cash" subtitle="When to reorder, how much, and whether your cash covers it over the next 30 days." />
+      <PageHeader title="Stock" tab="/restock" subtitle="When to reorder, how much, and whether your cash covers it over the next 30 days." />
       <ListFilters action="/restock" store={sp.store} stores={stores} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

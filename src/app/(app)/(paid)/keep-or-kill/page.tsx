@@ -179,7 +179,7 @@ export default async function AdTrackerPage({ searchParams }: { searchParams: Pr
         Break-even ROAS is 1 ÷ your margin: at a 40% margin an ad has to bring in $2.50 for every $1 spent. Keep means ROAS is at least {Math.round((KEEP_BUFFER - 1) * 100)}% above break-even on {KEEP_MIN_ORDERS} or more orders. Kill means it&apos;s below break-even
         after spending {KILL_SPEND_MULTIPLE} times what one sale earns. Everything else is Watch. Spend logged here counts as ad spend in{" "}
         <Link href="/finances" className="underline">
-          Finances
+          Profit
         </Link>{" "}
         and your net profit, so don&apos;t add it there too.
       </p>

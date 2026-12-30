@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth/session";
 import { pageNum, PAGE_SIZE, storeScope } from "@/lib/lists";
 import { listProducts } from "@/lib/products-query";
 
-export const metadata = { title: "Inventory" };
+export const metadata = { title: "Stock" };
 
 type Search = { store?: string; stock?: string; low?: string; page?: string; q?: string };
 
@@ -22,7 +22,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   if (!stores.length) {
     return (
       <>
-        <PageHeader title="Inventory" />
+        <PageHeader title="Stock" tab="/inventory" />
         <EmptyState icon={Boxes} title="No stock to show yet" body="Connect a store and Echelon tracks stock levels and warns you before best sellers run out." action={{ href: "/stores", label: "Connect a store" }} />
       </>
     );
@@ -43,7 +43,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Inventory" subtitle={`${out.total} out of stock · ${low.total} running low`} />
+      <PageHeader title="Stock" tab="/inventory" subtitle={`${out.total} out of stock · ${low.total} running low`} />
       <ListFilters
         action="/inventory"
         q={q}

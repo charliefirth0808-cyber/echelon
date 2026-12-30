@@ -24,7 +24,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   if (!stores.length) {
     return (
       <>
-        <PageHeader title="Orders" />
+        <PageHeader title="Orders" tab="/orders" />
         <EmptyState icon={ShoppingBag} title="No orders yet" body="Connect a store and its orders appear here, from every store in one list." action={{ href: "/stores", label: "Connect a store" }} />
       </>
     );
@@ -39,6 +39,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader
         title="Orders"
+        tab="/orders"
         subtitle={`${res.total.toLocaleString("en-US")} orders · ${money(res.revenue)} revenue${customerId ? " · one customer" : ""}`}
         actions={
           <a href={`/api/export/orders?${exportQs}`} className="btn">

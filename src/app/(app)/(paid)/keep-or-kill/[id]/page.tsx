@@ -164,8 +164,8 @@ export default async function AdPage({ params, searchParams }: { params: Promise
         <button className="btn btn-danger min-h-10">Delete this ad and its numbers</button>
         <span className="text-xs text-muted">
           {ad.synced
-            ? "Its spend also leaves Finances. While its ad account is connected, the next update brings it back with its recent numbers."
-            : "Its spend also leaves Finances. To keep the history, use \"I turned this ad off\" instead."}
+            ? "Its spend also leaves Profit. While its ad account is connected, the next update brings it back with its recent numbers."
+            : "Its spend also leaves Profit. To keep the history, use \"I turned this ad off\" instead."}
         </span>
       </form>
     </>

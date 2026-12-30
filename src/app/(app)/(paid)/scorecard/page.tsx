@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth/session";
 import { productStats, VERDICT_META, type Verdict } from "@/lib/insights/stats";
 import { money, storeScope } from "@/lib/lists";
 
-export const metadata = { title: "Product Scorecard" };
+export const metadata = { title: "Products" };
 
 const ORDER: Verdict[] = ["scale", "fix", "watch", "kill", "needs_cost"];
 const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`);
@@ -18,7 +18,7 @@ export default async function ScorecardPage({ searchParams }: { searchParams: Pr
   if (!stores.length) {
     return (
       <>
-        <PageHeader title="Product Scorecard" />
+        <PageHeader title="Products" tab="/scorecard" />
         <EmptyState icon={Gauge} title="No products to score yet" body="Connect a store and every product gets a Scale, Fix or Kill verdict, with the reasons why." action={{ href: "/stores", label: "Connect a store" }} />
       </>
     );
@@ -33,7 +33,7 @@ export default async function ScorecardPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Product Scorecard" subtitle="Every product judged on margin, sales trend, volume and refunds over the last 30 days." />
+      <PageHeader title="Products" tab="/scorecard" subtitle="Every product judged on margin, sales trend, volume and refunds over the last 30 days." />
       <ListFilters action="/scorecard" store={sp.store} stores={stores} hidden={{ v: filter ?? undefined }} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

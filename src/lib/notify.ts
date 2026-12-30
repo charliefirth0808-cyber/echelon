@@ -76,7 +76,7 @@ export async function buildAlerts(userId: string, s: Awaited<ReturnType<typeof g
         days: 2,
         embed: {
           title: "📉 Yesterday ended at a loss",
-          description: `${formatMoney(f.revenue)} in revenue left ${formatMoney(f.netProfit)} after product costs, fees, ad spend and expenses. See where it went in [Finances](${APP()}/finances?range=7d).`,
+          description: `${formatMoney(f.revenue)} in revenue left ${formatMoney(f.netProfit)} after product costs, fees, ad spend and expenses. See where it went in [Profit](${APP()}/finances?range=7d).`,
           color: AMBER,
         },
       });
@@ -106,7 +106,7 @@ export async function buildAlerts(userId: string, s: Awaited<ReturnType<typeof g
         days: 3,
         embed: {
           title: `⚠️ ${st.name} needs attention`,
-          description: `${st.status === "needs_reauth" || st.status === "disconnected" ? "It's no longer syncing. Reconnect it" : "Its last sync failed. Try Sync now"} in [Connected Stores](${APP()}/stores).${st.lastError ? `\n> ${st.lastError.slice(0, 180)}` : ""}`,
+          description: `${st.status === "needs_reauth" || st.status === "disconnected" ? "It's no longer syncing. Reconnect it" : "Its last sync failed. Try Sync now"} in [Stores](${APP()}/stores).${st.lastError ? `\n> ${st.lastError.slice(0, 180)}` : ""}`,
           color: RED,
         },
       });

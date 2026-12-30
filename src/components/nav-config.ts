@@ -11,18 +11,39 @@ import {
   LayoutDashboard,
   Link2,
   Package,
-  Plus,
   Settings,
   ShoppingBag,
-  TrendingUp,
   Users,
-  type LucideIcon, Crown, Rocket, Sun, Gauge, PackageSearch, Target, Radar, Megaphone, Calculator, Truck, Lightbulb } from "lucide-react";
+  type LucideIcon, Crown, Rocket, Sun, Target, Radar, Megaphone, Calculator, Lightbulb } from "lucide-react";
 
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Other addresses that belong to this item (its tabs), so it stays highlighted on them. */
+  also?: string[];
 }
+
+// Pages that are one sidebar item with tabs. The first tab is where the sidebar link goes.
+export const PAGE_TABS = {
+  orders: [
+    { href: "/orders", label: "All orders" },
+    { href: "/fulfillment", label: "Late to ship" },
+  ],
+  products: [
+    { href: "/products", label: "All products" },
+    { href: "/scorecard", label: "Scorecard" },
+  ],
+  stock: [
+    { href: "/restock", label: "Reorder & cash" },
+    { href: "/inventory", label: "All stock" },
+  ],
+  profit: [
+    { href: "/finances", label: "Summary & expenses" },
+    { href: "/profit", label: "By store & product" },
+  ],
+};
+const tabbed = (set: keyof typeof PAGE_TABS) => ({ href: PAGE_TABS[set][0].href, also: PAGE_TABS[set].slice(1).map((t) => t.href) });
 
 export const NAV: { label: string; items: NavItem[] }[] = [
   {
@@ -37,8 +58,6 @@ export const NAV: { label: string; items: NavItem[] }[] = [
     label: "Insights",
     items: [
       { href: "/brief", label: "Daily Brief", icon: Sun },
-      { href: "/scorecard", label: "Product Scorecard", icon: Gauge },
-      { href: "/restock", label: "Restock & Cash", icon: PackageSearch },
       { href: "/goals", label: "Goals & Wins", icon: Target },
       { href: "/research", label: "Product Research", icon: Lightbulb },
     ],
@@ -56,27 +75,24 @@ export const NAV: { label: string; items: NavItem[] }[] = [
   {
     label: "Management",
     items: [
-      { href: "/orders", label: "Orders", icon: ShoppingBag },
-      { href: "/fulfillment", label: "Late to Ship", icon: Truck },
-      { href: "/products", label: "Products", icon: Package },
+      { ...tabbed("orders"), label: "Orders", icon: ShoppingBag },
+      { ...tabbed("products"), label: "Products", icon: Package },
+      { ...tabbed("stock"), label: "Stock", icon: Boxes },
       { href: "/customers", label: "Customers", icon: Users },
-      { href: "/inventory", label: "Inventory", icon: Boxes },
     ],
   },
   {
     label: "Business",
     items: [
       { href: "/analytics", label: "Analytics", icon: BarChart3 },
-      { href: "/finances", label: "Finances", icon: CircleDollarSign },
-      { href: "/profit", label: "Profit Tracking", icon: TrendingUp },
+      { ...tabbed("profit"), label: "Profit", icon: CircleDollarSign },
       { href: "/reports", label: "Reports", icon: FileText },
     ],
   },
   {
     label: "Integrations",
     items: [
-      { href: "/stores", label: "Connected Stores", icon: Link2 },
-      { href: "/stores/add", label: "Add Store", icon: Plus },
+      { href: "/stores", label: "Stores", icon: Link2 },
     ],
   },
   {
@@ -89,7 +105,7 @@ export const NAV: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-export const ADMIN_NAV = {
+export const ADMIN_NAV: { label: string; items: NavItem[] } = {
   label: "Admin",
   items: [
     { href: "/admin/members", label: "Members & giveaways", icon: Gift },

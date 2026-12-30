@@ -12,7 +12,7 @@ import { expenseBucket, expensesBetween, financeSummary, scopeExpenses } from "@
 import { FIN_RANGES, finRange, money, storeScope } from "@/lib/lists";
 import { ProfitChart } from "./profit-chart";
 
-export const metadata = { title: "Profit Tracking" };
+export const metadata = { title: "Profit" };
 
 type Search = { range?: string; store?: string };
 
@@ -26,7 +26,7 @@ export default async function ProfitPage({ searchParams }: { searchParams: Promi
   if (!stores.length) {
     return (
       <>
-        <PageHeader title="Profit Tracking" />
+        <PageHeader title="Profit" tab="/profit" />
         <EmptyState icon={TrendingUp} title="No profit to track yet" body="Connect a store and add your product costs and expenses to see profit per product, per store and over time." action={{ href: "/stores", label: "Connect a store" }} />
       </>
     );
@@ -76,7 +76,7 @@ export default async function ProfitPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Profit Tracking" subtitle={`${range.label} · net profit ${money(summary.netProfit)} on ${money(summary.revenue)} revenue (${pct(summary.netProfit, summary.revenue)} margin)`} />
+      <PageHeader title="Profit" tab="/profit" subtitle={`${range.label} · net profit ${money(summary.netProfit)} on ${money(summary.revenue)} revenue (${pct(summary.netProfit, summary.revenue)} margin)`} />
       <ListFilters action="/profit" store={sp.store} stores={stores} selects={[{ name: "range", label: "Period", value: range.key, options: FIN_RANGES }]} />
       {summary.costCoverage < 1 && (
         <p className="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">
@@ -92,7 +92,7 @@ export default async function ProfitPage({ searchParams }: { searchParams: Promi
         <p className="text-xs text-faint">
           Gross profit = revenue − refunds − fees − product costs. Net profit also subtracts the expenses you enter in{" "}
           <Link href="/finances" className="text-brand-soft hover:underline">
-            Finances
+            Summary &amp; expenses
           </Link>
           , on the day you entered them.
         </p>

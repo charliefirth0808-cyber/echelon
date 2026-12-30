@@ -6,6 +6,7 @@ import { platformById } from "@/integrations/registry";
 import { requireUser } from "@/lib/auth/session";
 import { label, listRange, money, pageNum, PAGE_SIZE, storeScope } from "@/lib/lists";
 import { listProducts, PRODUCT_SORTS } from "@/lib/products-query";
+import { productStats, VERDICT_META } from "@/lib/insights/stats";
 
 export const metadata = { title: "Products" };
 
@@ -24,12 +25,14 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   if (!stores.length) {
     return (
       <>
-        <PageHeader title="Products" />
+        <PageHeader title="Products" tab="/products" />
         <EmptyState icon={Package} title="No products yet" body="Connect a store and its products appear here with what each one sells and earns." action={{ href: "/stores", label: "Connect a store" }} />
       </>
     );
   }
 
+  // The same 30-day verdicts the Scorecard tab shows.
+  const verdicts = new Map((await productStats(user.id, ids)).map((s) => [s.id, s]));
   const res = await listProducts({ userId: user.id, storeIds: ids, from: range?.start ?? null, to: range?.end ?? null, q, sort, cost }, page, PAGE_SIZE);
   const params = { q: q || undefined, store: sp.store, sort, range: rangeKey, cost: cost === "missing" ? cost : undefined };
   const backQs = new URLSearchParams(Object.entries({ ...params, page: page > 1 ? String(page) : undefined }).filter((e): e is [string, string] => Boolean(e[1]))).toString();
@@ -38,7 +41,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Products" subtitle={`${res.total.toLocaleString("en-US")} products · sales for ${RANGE_OPTIONS.find((r) => r.value === rangeKey)?.label.toLowerCase() ?? "the last 30 days"}`} />
+      <PageHeader title="Products" tab="/products" subtitle={`${res.total.toLocaleString("en-US")} products · sales for ${RANGE_OPTIONS.find((r) => r.value === rangeKey)?.label.toLowerCase() ?? "the last 30 days"}`} />
       {sp.cost === "saved" && <p role="status" className="rounded-lg border border-brand/30 bg-brand/10 px-3 py-2 text-sm text-brand-soft">Cost saved. Profit figures now use it.</p>}
       {sp.cost === "bad" && <p role="status" className="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">Enter a cost like 4.50.</p>}
       {res.missingCost > 0 && cost !== "missing" && (
@@ -70,6 +73,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               <tr>
                 <th scope="col">Product</th>
                 <th scope="col">Store</th>
+                <th scope="col">Verdict</th>
                 <th scope="col" className="num">Price</th>
                 <th scope="col">Unit cost</th>
                 <th scope="col" className="num">Margin</th>
@@ -82,6 +86,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               {res.rows.map((p) => {
                 const s = store(p.storeId);
                 const plat = platformById(s?.platform ?? "");
+                const v = verdicts.get(p.id);
                 return (
                   <tr key={p.id}>
                     <td className="min-w-[220px]">
@@ -113,6 +118,15 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                       </span>
                       {s?.name}
                     </td>
+                    <td>
+                      {v ? (
+                        <Link href={`/scorecard?v=${v.verdict}`} title={v.reasons.join(" · ")} className={`badge border ${VERDICT_META[v.verdict].tone}`}>
+                          {VERDICT_META[v.verdict].label}
+                        </Link>
+                      ) : (
+                        <span className="text-faint">—</span>
+                      )}
+                    </td>
                     <td className="num">{money(p.price)}</td>
                     <td>
                       <form action={`/api/products/${p.id}/cost`} method="post" className="flex items-center gap-1.5">
@@ -143,7 +157,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           </table>
         </div>
       )}
-      <p className="text-xs text-muted">Costs from Shopify sync automatically. A cost you enter is also filled into past orders of that product that had none, so profit updates.</p>
+      <p className="text-xs text-muted">The verdict judges each product on its last 30 days. Click one for the reasons on the Scorecard tab. Costs from Shopify sync automatically. A cost you enter is also filled into past orders of that product that had none, so profit updates.</p>
       <Pager page={page} total={res.total} pageSize={PAGE_SIZE} base="/products" params={params} />
     </>
   );

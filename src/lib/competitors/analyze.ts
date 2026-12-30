@@ -176,7 +176,7 @@ export function analyze(input: {
       level: launches.length >= 8 ? "high" : "medium",
       title: `They added ${launches.length} new products in the last 30 days`,
       detail: "Constant testing means more chances to find a winner before you do.",
-      action: "Aim to test 2–3 new products a month. Use the Product Scorecard to drop the losers fast.",
+      action: "Aim to test 2–3 new products a month. Use the Scorecard in Products to drop the losers fast.",
     });
   }
 
